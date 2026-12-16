@@ -27,6 +27,12 @@ Rust ile yazılmış, Türkçe arayüzlü akıllı ev planı ve CAD masaüstü u
 
 <p align="center"><img src="docs/screenshots/03-alanlar.png" alt="Alanlar, odalar ve kapı-pencere listesi" width="760"></p>
 
+### Uygulamanın ürettiği çıktılar
+
+| Ölçekli kat planı (PNG/PDF çıktısı) | 3B model renderi |
+|---|---|
+| ![Ölçekli kat planı çıktısı](docs/screenshots/06-kat-plani-ciktisi.png) | ![3B model renderi](docs/screenshots/07-3b-render.png) |
+
 ## Apartman ve yapay zekâ
 
 - **Apartman:** Plan sekmesinde *Tür: Apartman* seçin, daire sayısını ve her dairenin ihtiyacını
