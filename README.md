@@ -1,6 +1,9 @@
-# Ev Planı Tasarımcısı 1.9.0
+# HomeCraft 1.23.0
 
-![Ev Planı Tasarımcısı — akıllı ev planlama, 2B CAD ve 3B modelleme](docs/banner.png)
+![HomeCraft 1.23.0 — akıllı ev planlama, 2B CAD ve 3B modelleme](docs/banner.png)
+<img width="1919" height="1079" alt="HomeCraft 3D Modelling" src="https://github.com/user-attachments/assets/2824e486-6a91-423f-9612-0141f653bd69" />
+<img width="1919" height="1079" alt="HomeCraft 3D" src="https://github.com/user-attachments/assets/9ba8f70c-db82-4df9-9c24-311b23a496e6" />
+<img width="1919" height="1079" alt="HomeCraft 2D" src="https://github.com/user-attachments/assets/caa00478-086a-4552-941a-b216795539a4" />
 
 [![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.9.0-f59a23)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2e8fb0)](#çalıştırma)
@@ -14,7 +17,7 @@ Rust ile yazılmış, Türkçe arayüzlü akıllı ev planı ve CAD masaüstü u
 ## İndirme
 
 - **Hazır Windows sürümü (64 bit):** [son sürümü indirin](https://github.com/emrullahalkac72-beep/HomeCraft/releases/latest)
-  (`EvPlaniTasarimcisi.exe`, kurulum gerekmez).
+  (`HomeCraft 1.23.0.exe`, kurulum gerekmez).
 - **Kaynaktan:** aşağıdaki [Çalıştırma](#çalıştırma) bölümünü izleyin.
 
 ## Ekran görüntüleri
