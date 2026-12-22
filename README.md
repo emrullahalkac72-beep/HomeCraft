@@ -1,6 +1,7 @@
 # HomeCraft 1.23.0
 
-![HomeCraft 1.23.0 — akıllı ev planlama, 2B CAD ve 3B modelleme](docs/banner.png)
+<img width="1408" height="704" alt="banner" src="https://github.com/user-attachments/assets/1b3e1b91-53a2-4fbd-915d-08f2e1590e4b" />
+
 <img width="1919" height="1079" alt="HomeCraft 3D Modelling" src="https://github.com/user-attachments/assets/2824e486-6a91-423f-9612-0141f653bd69" />
 <img width="1919" height="1079" alt="HomeCraft 3D" src="https://github.com/user-attachments/assets/9ba8f70c-db82-4df9-9c24-311b23a496e6" />
 <img width="1919" height="1079" alt="HomeCraft 2D" src="https://github.com/user-attachments/assets/caa00478-086a-4552-941a-b216795539a4" />
