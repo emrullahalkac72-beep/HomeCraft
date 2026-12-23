@@ -1,4 +1,5 @@
 # HomeCraft 1.28.0
+[HomeCraft_Kullanma_Kilavuzu.pdf](https://github.com/user-attachments/files/36744469/HomeCraft_Kullanma_Kilavuzu.pdf)
 
 <img width="1408" height="704" alt="banner" src="https://github.com/user-attachments/assets/1b3e1b91-53a2-4fbd-915d-08f2e1590e4b" />
 
