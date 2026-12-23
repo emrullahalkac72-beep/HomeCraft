@@ -99,6 +99,8 @@ pub fn render(world: &[Prim], plot_scale: f64) -> String {
                 group(&mut s, 40, format!("{r:.3}"));
             }
             Prim::Text { pos, text, size, align, angle, layer, .. } => {
+                let tr_text = crate::i18n::t(text);
+                let text = &tr_text;
                 let h = size * plot_scale * 0.75;
                 let up = pt(angle.to_radians().sin(), -angle.to_radians().cos());
                 let base = *pos - up * (h * 0.5);

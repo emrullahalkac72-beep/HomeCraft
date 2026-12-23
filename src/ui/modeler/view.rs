@@ -1,6 +1,6 @@
 //! 3B modelleme görünümü: kamera matematiği, standart görünümler, yön göstergesi ve dönüşüm tutamaçları.
 
-use crate::renderer_3d::{Camera, ORTHO_BACK};
+use crate::renderer_3d::{Camera, NEAR, ORTHO_BACK, ORTHO_DEPTH};
 use crate::solid::{csg, P3};
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke};
 use std::f64::consts::{FRAC_PI_2, PI};
@@ -27,10 +27,10 @@ impl Tool3 {
     pub const ALL: [Tool3; 4] = [Tool3::Select, Tool3::Move, Tool3::Rotate, Tool3::Scale];
     pub fn label(self) -> &'static str {
         match self {
-            Tool3::Select => "↖ Seç",
-            Tool3::Move => "✥ Taşı",
-            Tool3::Rotate => "⟳ Döndür",
-            Tool3::Scale => "↔ Ölçekle",
+            Tool3::Select => "Seç",
+            Tool3::Move => "Taşı",
+            Tool3::Rotate => "Döndür",
+            Tool3::Scale => "Ölçekle",
         }
     }
     pub fn key(self) -> &'static str {
@@ -160,7 +160,7 @@ impl View {
         } else {
             let d = csg::sub(w, self.eye());
             let z = csg::dot(d, f);
-            if z < 60.0 {
+            if z < NEAR {
                 return None;
             }
             let focal = self.focal();
@@ -173,7 +173,17 @@ impl View {
         if self.cam.ortho {
             1.0 / self.k()
         } else {
-            csg::dot(csg::sub(at, self.eye()), self.fwd()).max(60.0) / self.focal()
+            csg::dot(csg::sub(at, self.eye()), self.fwd()).max(NEAR) / self.focal()
+        }
+    }
+
+    /// Çizicinin derinlik belleğiyle aynı ölçüde derinlik.
+    pub fn render_depth(&self, w: P3) -> f64 {
+        if self.cam.ortho {
+            let z = csg::dot(csg::sub(w, self.target()), self.fwd()) + self.cam.dist + ORTHO_BACK;
+            ((ORTHO_DEPTH - z) / ORTHO_DEPTH).max(1e-6)
+        } else {
+            1.0 / csg::dot(csg::sub(w, self.eye()), self.fwd()).max(1.0)
         }
     }
 

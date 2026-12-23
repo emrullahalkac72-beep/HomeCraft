@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 pub const FORMAT_VERSION: u32 = 3;
 pub const PUBLISHER: &str = "Emrullah ALKAÇ";
-pub const APP_NAME: &str = "Ev Planı Tasarımcısı";
+pub const APP_NAME: &str = "HomeCraft";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const FILE_EXT: &str = "evplan";
 pub const MAX_FLOORS: usize = 15;
@@ -250,6 +250,9 @@ pub struct Dimension {
     pub b: Pt,
     /// Ölçü çizgisinin a-b'ye dik uzaklığı.
     pub offset: f64,
+    /// Dolu ise açı ölçüsüdür: tepe noktası `c`, kollar c→a ve c→b, `offset` yay yarıçapı.
+    #[serde(default)]
+    pub c: Option<Pt>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -321,6 +324,12 @@ impl Floor {
             }
         }
         for d in &self.dims {
+            if let Some(c) = d.c {
+                b.add(c);
+                b.add(c + (d.a - c).norm() * d.offset);
+                b.add(c + (d.b - c).norm() * d.offset);
+                continue;
+            }
             let n = (d.b - d.a).norm().perp() * d.offset;
             b.add(d.a + n);
             b.add(d.b + n);
@@ -351,11 +360,13 @@ pub struct Settings {
     pub wall_height: f64,
     /// Plan çıktılarında ölçek paydası (1:scale).
     pub scale: f64,
+    /// Yuvarlat / pah aracı ölçüsü (yarıçap veya pah uzaklığı, mm).
+    pub corner_size: f64,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { unit: Unit::M, grid_visible: true, grid_snap: true, object_snap: true, grid_step: 100.0, wall_thickness: 100.0, wall_height: 2800.0, scale: 100.0 }
+        Self { unit: Unit::M, grid_visible: true, grid_snap: true, object_snap: true, grid_step: 100.0, wall_thickness: 100.0, wall_height: 2800.0, scale: 100.0, corner_size: 500.0 }
     }
 }
 
@@ -375,6 +386,54 @@ impl RoofKind {
             Self::Gable => "Beşik çatı",
             Self::Hip => "Kırma çatı",
         }
+    }
+}
+
+/// Taşıyıcı sistem türü: kullanıcı kolon, kiriş ya da ikisini seçer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum StructureMode {
+    Columns,
+    Beams,
+    #[default]
+    Both,
+}
+
+impl StructureMode {
+    pub const ALL: [StructureMode; 3] = [StructureMode::Columns, StructureMode::Beams, StructureMode::Both];
+    pub fn label(self) -> &'static str {
+        match self {
+            StructureMode::Columns => "Yalnız kolon",
+            StructureMode::Beams => "Yalnız kiriş",
+            StructureMode::Both => "Kolon + kiriş",
+        }
+    }
+    pub fn columns(self) -> bool {
+        self != StructureMode::Beams
+    }
+    pub fn beams(self) -> bool {
+        self != StructureMode::Columns
+    }
+}
+
+/// Taşıyıcı sistem (kolon/kiriş) ayarları; mm.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct StructureSettings {
+    pub mode: StructureMode,
+    pub col_w: f64,
+    pub col_d: f64,
+    pub beam_w: f64,
+    /// Kiriş derinliği (yüksekliği).
+    pub beam_h: f64,
+    /// Kolonlar arası en büyük açıklık.
+    pub span: f64,
+    /// Otomatik oluşturma yalnız etkin katta mı yapılsın.
+    pub active_floor_only: bool,
+}
+
+impl Default for StructureSettings {
+    fn default() -> Self {
+        Self { mode: StructureMode::Both, col_w: 300.0, col_d: 300.0, beam_w: 250.0, beam_h: 400.0, span: 4500.0, active_floor_only: false }
     }
 }
 
@@ -399,6 +458,7 @@ pub struct Project {
     pub roof: RoofKind,
     pub roof_pitch: f64,
     pub cost: CostSettings,
+    pub structure: StructureSettings,
     next_id: u64,
 }
 
@@ -420,6 +480,7 @@ impl Default for Project {
             roof: RoofKind::Gable,
             roof_pitch: 30.0,
             cost: CostSettings::default(),
+            structure: StructureSettings::default(),
             next_id: 1,
         }
     }
@@ -492,6 +553,16 @@ impl Project {
     /// Geçici dosyaya yazıp yeniden adlandırır; önceki sürüm `.bak` olarak saklanır.
     pub fn save(&self, path: &Path) -> Result<(), String> {
         let text = self.to_json()?;
+        #[cfg(target_arch = "wasm32")]
+        {
+            return crate::platform::write(path, text.as_bytes()).map_err(|e| format!("Kaydedilemedi: {e}"));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.save_native(path, &text)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn save_native(&self, path: &Path, text: &str) -> Result<(), String> {
         let tmp = with_suffix(path, ".tmp");
         std::fs::write(&tmp, text).map_err(|e| format!("Kaydedilemedi: {e}"))?;
         if path.exists() {

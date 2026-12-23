@@ -81,6 +81,9 @@ impl Prim {
 #[derive(Clone, Copy, Debug)]
 pub struct DrawOptions {
     pub furniture: bool,
+    /// Taşıyıcı sistem: kolonlar ve kirişler.
+    pub columns: bool,
+    pub beams: bool,
     pub labels: bool,
     pub room_fill: bool,
     /// Dış ölçü zinciri.
@@ -88,11 +91,13 @@ pub struct DrawOptions {
     pub user_dims: bool,
     pub opening_codes: bool,
     pub unit: Unit,
+    /// Kâğıt ölçeği paydası (ör. 100 → 1:100). Verilirse yazılar oda/ölçü boyuna sığdırılır.
+    pub scale: Option<f64>,
 }
 
 impl Default for DrawOptions {
     fn default() -> Self {
-        Self { furniture: true, labels: true, room_fill: true, auto_dims: true, user_dims: true, opening_codes: false, unit: Unit::M }
+        Self { furniture: true, columns: true, beams: true, labels: true, room_fill: true, auto_dims: true, user_dims: true, opening_codes: false, unit: Unit::M, scale: None }
     }
 }
 
@@ -108,16 +113,59 @@ fn dim_text(unit: Unit, mm: f64) -> String {
     }
 }
 
+/// İki kol arasındaki (0–180°) açı, derece.
+pub fn angle_between(c: Pt, a: Pt, b: Pt) -> f64 {
+    let (u, v) = ((a - c).norm(), (b - c).norm());
+    u.cross(v).atan2(u.dot(v)).abs().to_degrees()
+}
+
+/// Açı ölçüsü: iki kol, aralarında yay ve derece yazısı.
+pub fn angle_dimension(c: Pt, a: Pt, b: Pt, radius: f64, scale: Option<f64>, out: &mut Vec<Prim>) {
+    let sc = scale.unwrap_or(100.0);
+    let (u, v) = ((a - c).norm(), (b - c).norm());
+    let r = radius.max(1.0);
+    let sweep = u.cross(v).atan2(u.dot(v));
+    let a0 = u.y.atan2(u.x);
+    // Kollar yayın biraz ötesine uzanır.
+    out.push(Prim::line(c + u * (r * 0.0), c + u * (r + 0.8 * sc), DIM, 0.13, Layer::Dimension));
+    out.push(Prim::line(c, c + v * (r + 0.8 * sc), DIM, 0.13, Layer::Dimension));
+    let n = ((sweep.abs().to_degrees() / 5.0).ceil() as usize).max(2);
+    let at = |t: f64| {
+        let ang = a0 + sweep * t;
+        c + pt(ang.cos(), ang.sin()) * r
+    };
+    for i in 0..n {
+        out.push(Prim::line(at(i as f64 / n as f64), at((i + 1) as f64 / n as f64), DIM, 0.18, Layer::Dimension));
+    }
+    let deg = sweep.abs().to_degrees();
+    let text = format!("{}°", super::fmt_deg(deg));
+    let mut size = 2.4;
+    if scale.is_some() {
+        let avail = (r * sweep.abs() / sc).max(r / sc) * 1.4;
+        let w = super::font::text_width(&text, size);
+        if w > avail {
+            size = size * avail / w;
+        }
+        if size < 1.0 {
+            return;
+        }
+    }
+    let mid = a0 + sweep * 0.5;
+    let dirv = pt(mid.cos(), mid.sin());
+    out.push(Prim::Text { pos: c + dirv * (r + 0.9 * size * sc), text, size, color: DIM, align: Align::Center, angle: 0.0, layer: Layer::Dimension });
+}
+
 /// Ölçü çizgisi: uzatma çizgileri, eğik çentikler ve değer.
-pub fn dimension(a: Pt, b: Pt, offset: f64, unit: Unit, out: &mut Vec<Prim>) {
+pub fn dimension(a: Pt, b: Pt, offset: f64, unit: Unit, scale: Option<f64>, out: &mut Vec<Prim>) {
+    let sc = scale.unwrap_or(100.0);
     let dir = (b - a).norm();
     let n = dir.perp();
     let (p, q) = (a + n * offset, b + n * offset);
-    let over = n * if offset >= 0.0 { 120.0 } else { -120.0 };
+    let over = n * (1.2 * sc) * if offset >= 0.0 { 1.0 } else { -1.0 };
     out.push(Prim::line(a + over * 0.8, p + over, DIM, 0.13, Layer::Dimension));
     out.push(Prim::line(b + over * 0.8, q + over, DIM, 0.13, Layer::Dimension));
     out.push(Prim::line(p, q, DIM, 0.18, Layer::Dimension));
-    let tick = (dir + n).norm() * 90.0;
+    let tick = (dir + n).norm() * (0.9 * sc);
     for c in [p, q] {
         out.push(Prim::line(c - tick, c + tick, DIM, 0.35, Layer::Dimension));
     }
@@ -129,7 +177,20 @@ pub fn dimension(a: Pt, b: Pt, offset: f64, unit: Unit, out: &mut Vec<Prim>) {
     }
     // Yazı çizginin "üstünde" dursun.
     let up = pt(angle.to_radians().sin(), -angle.to_radians().cos());
-    out.push(Prim::Text { pos: p.lerp(q, 0.5) + up * 190.0, text: dim_text(unit, a.dist(b)), size: 2.4, color: DIM, align: Align::Center, angle, layer: Layer::Dimension });
+    let text = dim_text(unit, a.dist(b));
+    let mut size = 2.4;
+    if let Some(s) = scale {
+        // Ölçü yazısı kendi aralığına sığmıyorsa küçültülür; çok küçülüyorsa yazılmaz.
+        let avail = a.dist(b) / s * 0.95;
+        let w = super::font::text_width(&text, size);
+        if w > avail {
+            size = size * avail / w;
+        }
+        if size < 1.0 {
+            return;
+        }
+    }
+    out.push(Prim::Text { pos: p.lerp(q, 0.5) + up * (0.79 * size * sc), text, size, color: DIM, align: Align::Center, angle, layer: Layer::Dimension });
 }
 
 fn path(pts: Vec<Pt>, color: Rgb, width: f64, layer: Layer) -> Prim {
@@ -203,14 +264,25 @@ pub fn plan(floor: &Floor, textures: &[crate::finish::CustomTexture], opt: &Draw
             out.push(Prim::Poly { pts: v.face.net.clone(), closed: true, fill: Some(color), stroke: None, layer: Layer::Room });
         }
     }
-    if opt.furniture {
-        for f in &floor.furniture {
+    {
+        // Zemin kaplamaları (parke, çim, havuz, park yeri) en altta çizilir.
+        let mut order: Vec<&crate::furniture::Furniture> = floor.furniture.iter().collect();
+        order.sort_by_key(|f| !f.kind.ground());
+        for f in order {
+            let show = match f.kind {
+                FurnitureKind::Column => opt.columns,
+                FurnitureKind::Beam => opt.beams,
+                _ => opt.furniture,
+            };
+            if !show {
+                continue;
+            }
             for g in f.glyphs() {
                 out.push(match g {
                     Glyph::Poly(p, fill) => Prim::Poly {
                         pts: p.into_iter().map(|p| f.world(p)).collect(),
                         closed: true,
-                        fill: fill.then_some(if f.kind == FurnitureKind::Column { [120, 120, 126] } else { [252, 252, 252] }),
+                        fill: fill.then_some(if f.kind == FurnitureKind::Column { [120, 120, 126] } else { f.kind.fill().unwrap_or([252, 252, 252]) }),
                         stroke: Some((FURN, 0.18)),
                         layer: Layer::Furniture,
                     },
@@ -222,6 +294,7 @@ pub fn plan(floor: &Floor, textures: &[crate::finish::CustomTexture], opt: &Draw
     }
     let mut ordered: Vec<&Wall> = floor.walls.iter().collect();
     ordered.sort_by_key(|w| match w.kind {
+        WallKind::Garden => 0,
         WallKind::Railing => 0,
         WallKind::Interior => 1,
         WallKind::Exterior => 2,
@@ -231,7 +304,11 @@ pub fn plan(floor: &Floor, textures: &[crate::finish::CustomTexture], opt: &Draw
         if w.kind == WallKind::Railing {
             out.push(Prim::Poly { pts: poly, closed: true, fill: Some(WHITE), stroke: Some((WALL, 0.25)), layer: Layer::Wall });
         } else {
-            let fill = if w.kind == WallKind::Exterior { WALL } else { [92, 101, 114] };
+            let fill = match w.kind {
+                WallKind::Exterior => WALL,
+                WallKind::Garden => [150, 132, 112],
+                _ => [92, 101, 114],
+            };
             out.push(Prim::Poly { pts: poly, closed: true, fill: Some(fill), stroke: None, layer: Layer::Wall });
         }
     }
@@ -253,13 +330,35 @@ pub fn plan(floor: &Floor, textures: &[crate::finish::CustomTexture], opt: &Draw
             let bb = Bounds::of(&v.face.net);
             let narrow = bb.width().min(bb.height()) < 1500.0;
             let angle = if narrow && bb.height() > bb.width() * 1.4 { -90.0 } else { 0.0 };
-            let size = if narrow { 2.0 } else { 2.8 };
+            let mut size = if narrow { 2.0 } else { 2.8 };
+            let sc = opt.scale.unwrap_or(100.0);
             let step = if angle == 0.0 { pt(0.0, 1.0) } else { pt(1.0, 0.0) };
-            out.push(Prim::Text { pos: p - step * (size * 62.0), text: room.name.clone(), size, color: INK, align: Align::Center, angle, layer: Layer::Text });
-            out.push(Prim::Text { pos: p + step * (size * 75.0), text: fmt_m2(v.area()), size: size * 0.82, color: FURN, align: Align::Center, angle, layer: Layer::Text });
+            let area = fmt_m2(v.area());
+            if let Some(s) = opt.scale {
+                // Yazı, odanın kâğıttaki boyuna sığacak şekilde küçültülür.
+                let avail = if angle == 0.0 { bb.width() } else { bb.height() } / s * 0.9;
+                let name_w = super::font::text_width(&room.name, size);
+                let area_w = super::font::text_width(&area, size * 0.82);
+                let need = name_w.max(area_w);
+                if need > avail {
+                    size = size * avail / need;
+                }
+                // Alt sınır: okunmayacak kadar küçük yazı konmaz; ad kısaltılır, sonra yalnız alan yazılır.
+                if size < 1.0 {
+                    let short = room.name.split_whitespace().next().unwrap_or("").to_string();
+                    let sw = super::font::text_width(&short, 1.4);
+                    if !short.is_empty() && sw <= avail && avail > 4.0 {
+                        out.push(Prim::Text { pos: p, text: short, size: 1.4, color: INK, align: Align::Center, angle, layer: Layer::Text });
+                    }
+                    continue;
+                }
+            }
+            out.push(Prim::Text { pos: p - step * (size * 0.62 * sc), text: room.name.clone(), size, color: INK, align: Align::Center, angle, layer: Layer::Text });
+            out.push(Prim::Text { pos: p + step * (size * 0.75 * sc), text: area, size: size * 0.82, color: FURN, align: Align::Center, angle, layer: Layer::Text });
         }
     }
-    if opt.opening_codes {
+    // Küçük ölçekte (1:250 ve daha seyrek) kapı/pencere kodları okunmaz, kalabalık yapar.
+    if opt.opening_codes && opt.scale.is_none_or(|s| s <= 250.0) {
         let (mut k, mut p) = (0, 0);
         for o in floor.openings.iter().filter(|o| o.kind != OpeningKind::Passage) {
             let code = if o.kind.is_window() {
@@ -270,24 +369,28 @@ pub fn plan(floor: &Floor, textures: &[crate::finish::CustomTexture], opt: &Draw
                 format!("K{k:02}")
             };
             if let Some(w) = floor.wall(o.wall) {
-                out.push(Prim::text(o.center(w) + w.tangent_at(o.offset).perp() * (w.thickness / 2.0 + 180.0), code, 2.0, DIM, Align::Center, Layer::Text));
+                out.push(Prim::text(o.center(w) + w.tangent_at(o.offset).perp() * (w.thickness / 2.0 + 1.8 * opt.scale.unwrap_or(100.0)), code, 2.0, DIM, Align::Center, Layer::Text));
             }
         }
     }
     if opt.user_dims {
         for d in &floor.dims {
-            dimension(d.a, d.b, d.offset, opt.unit, &mut out);
+            if let Some(c) = d.c {
+                angle_dimension(c, d.a, d.b, d.offset, opt.scale, &mut out);
+                continue;
+            }
+            dimension(d.a, d.b, d.offset, opt.unit, opt.scale, &mut out);
         }
     }
     if opt.auto_dims {
-        auto_dimensions(floor, opt.unit, &mut out);
+        auto_dimensions(floor, opt.unit, opt.scale, &mut out);
     }
     out
 }
 
 /// Üst ve sol cephede zincir ölçü ile toplam ölçü.
 /// Çok bloklu planda her blok ayrı ölçülendirilir.
-fn auto_dimensions(floor: &Floor, unit: Unit, out: &mut Vec<Prim>) {
+fn auto_dimensions(floor: &Floor, unit: Unit, scale: Option<f64>, out: &mut Vec<Prim>) {
     let mut boxes = std::collections::BTreeMap::<u32, Bounds>::new();
     for v in floor.room_views() {
         if let Some(r) = v.room.filter(|r| r.block > 0) {
@@ -296,7 +399,7 @@ fn auto_dimensions(floor: &Floor, unit: Unit, out: &mut Vec<Prim>) {
         }
     }
     if boxes.is_empty() {
-        return dimension_building(floor, unit, out);
+        return dimension_building(floor, unit, scale, out);
     }
     for b in boxes.values() {
         let mut part = floor.clone();
@@ -304,11 +407,13 @@ fn auto_dimensions(floor: &Floor, unit: Unit, out: &mut Vec<Prim>) {
             let m = (w.a + w.b) * 0.5;
             m.x >= b.min.x - 10.0 && m.x <= b.max.x + 10.0 && m.y >= b.min.y - 10.0 && m.y <= b.max.y + 10.0
         });
-        dimension_building(&part, unit, out);
+        dimension_building(&part, unit, scale, out);
     }
 }
 
-fn dimension_building(floor: &Floor, unit: Unit, out: &mut Vec<Prim>) {
+fn dimension_building(floor: &Floor, unit: Unit, scale: Option<f64>, out: &mut Vec<Prim>) {
+    // Zincir ölçü uzaklıkları ölçekle (yumuşak) büyür.
+    let k = (scale.unwrap_or(100.0) / 100.0).sqrt().max(0.5);
     let mut bb = Bounds::empty();
     let walls: Vec<&Wall> = floor.walls.iter().filter(|w| w.kind == WallKind::Exterior).collect();
     let points: Vec<Pt> = walls.iter().flat_map(|w| w.path()).collect();
@@ -317,7 +422,7 @@ fn dimension_building(floor: &Floor, unit: Unit, out: &mut Vec<Prim>) {
         return;
     }
     let mut all = Bounds::empty();
-    floor.walls.iter().for_each(|w| w.path().into_iter().for_each(|p| all.add(p)));
+    floor.walls.iter().filter(|w| w.kind != WallKind::Garden).for_each(|w| w.path().into_iter().for_each(|p| all.add(p)));
     for horizontal in [true, false] {
         let key = |p: Pt| if horizontal { p.x } else { p.y };
         let across = |p: Pt| if horizontal { p.y } else { p.x };
@@ -343,10 +448,10 @@ fn dimension_building(floor: &Floor, unit: Unit, out: &mut Vec<Prim>) {
         let sign = if horizontal { -1.0 } else { 1.0 };
         if marks.len() > 2 {
             for m in marks.windows(2) {
-                dimension(at(m[0]), at(m[1]), sign * 700.0, unit, out);
+                dimension(at(m[0]), at(m[1]), sign * 700.0 * k, unit, scale, out);
             }
         }
-        dimension(at(marks[0]), at(marks[marks.len() - 1]), sign * 1300.0, unit, out);
+        dimension(at(marks[0]), at(marks[marks.len() - 1]), sign * 1300.0 * k, unit, scale, out);
     }
 }
 

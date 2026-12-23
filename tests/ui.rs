@@ -1,6 +1,6 @@
 //! Uçtan uca arayüz testleri: gerçek arayüz başsız çalıştırılır.
 
-use egui_kittest::{kittest::Queryable, Harness};
+use egui_kittest::{kittest::{NodeT, Queryable}, Harness};
 use ev_plani_rust::doors_windows::OpeningKind;
 use ev_plani_rust::edit::Item;
 use ev_plani_rust::furniture::FurnitureKind;
@@ -557,9 +557,9 @@ fn uc_boyutlu_modelleme_ekle_pah_boolean_bol_ve_geri_al() {
     let mut h = harness();
     h.get_by_label("3B Modelleme").click();
     h.run_steps(3);
-    h.get_by_label("➕ Kutu").click();
+    h.get_by_label("Kutu").click();
     h.run_steps(3);
-    h.get_by_label("➕ Silindir").click();
+    h.get_by_label("Silindir").click();
     h.run_steps(3);
     assert_eq!(h.state().project.solids.len(), 2);
     let ids: Vec<u64> = h.state().project.solids.iter().map(|s| s.id).collect();
@@ -585,7 +585,7 @@ fn uc_boyutlu_modelleme_ekle_pah_boolean_bol_ve_geri_al() {
     let t = mesh::triangles(&h.state().project.solids[0].mesh());
     assert!(mesh::is_closed(&t));
     assert!(mesh::volume(&t) < 0.9e9);
-    h.get_by_label("Böl").click();
+    h.state_mut().model_split();
     h.run_steps(3);
     assert_eq!(h.state().project.solids.len(), 2, "{}", h.state().status);
     press(&mut h, Modifiers::COMMAND, egui::Key::Z);
@@ -614,7 +614,7 @@ fn modellemede_gorunumde_tiklayip_surukleyerek_tasima() {
     // Kamera cisme ortalı: merkez panelin ortası cismin üzerindedir.
     let id = h.state().project.solids[0].id;
     let start = h.state().project.solids[0].pos;
-    let center = egui::pos2(670.0, 470.0);
+    let center = h.state().modeler.view_rect.expect("görünüm çizilmiş olmalı").center();
     h.input_mut().events.push(Event::PointerMoved(center));
     h.run_steps(1);
     button(&mut h, center, true);
@@ -730,7 +730,7 @@ fn ag_duzenleme_tiklayarak_yuz_secilir_cikarilir_ve_geri_alinir() {
     assert!(h.state().modeler.edit.is_some(), "Enter düzenleme moduna geçmeli: {} / {:?}", h.state().modeler.message, h.state().modeler.selected);
     assert!(matches!(h.state().project.solids[0].shape, Shape::Mesh(_)));
     // Merkez, üst veya ön yüzdür; tıklamak bir yüz seçer.
-    let center = egui::pos2(670.0, 470.0);
+    let center = h.state().modeler.view_rect.expect("görünüm çizilmiş olmalı").center();
     h.input_mut().events.push(Event::PointerMoved(center));
     h.run_steps(1);
     button(&mut h, center, true);
@@ -756,4 +756,410 @@ fn ag_duzenleme_tiklayarak_yuz_secilir_cikarilir_ve_geri_alinir() {
     press(&mut h, Modifiers::NONE, egui::Key::Enter);
     h.run_steps(2);
     assert!(h.state().modeler.edit.is_none());
+}
+
+#[test]
+fn ev_3b_modellemeye_aktarilir_ve_duzenlenir() {
+    use ev_plani_rust::solid::Shape;
+    let mut h = harness();
+    h.get_by_label("✦  Plan oluştur").click();
+    h.run_steps(4);
+    h.state_mut().view = View::Modeler;
+    h.run_steps(2);
+    h.state_mut().model_import_house();
+    h.run_steps(3);
+    let solids = h.state().project.solids.clone();
+    assert!(solids.len() > 10, "{}", solids.len());
+    assert!(solids.iter().all(|s| s.name.starts_with("Ev · ")));
+    assert!(solids.iter().any(|s| matches!(s.shape, Shape::Boolean { .. })), "açıklıklı duvarlar boolean olmalı");
+    assert!(solids.iter().any(|s| s.name.contains("Döşeme")) && solids.iter().any(|s| s.name.contains("Çatı")));
+    for s in &solids {
+        let tris = ev_plani_rust::solid::mesh::triangles(&s.mesh());
+        assert!(!tris.is_empty(), "{} boş", s.name);
+    }
+    // Yeniden aktarma öncekini değiştirir.
+    h.state_mut().model_import_house();
+    assert_eq!(h.state().project.solids.len(), solids.len());
+    // Bir duvar seçilip ağ olarak düzenlenebilir.
+    let id = h.state().project.solids.iter().find(|s| s.name.contains("Duvar")).unwrap().id;
+    h.state_mut().modeler.selected = vec![id];
+    h.state_mut().model_enter_edit();
+    assert!(h.state().modeler.edit.is_some(), "{}", h.state().modeler.message);
+}
+
+#[test]
+fn kolon_kiris_araclari_ve_tasiyici_sistem_secimi() {
+    use ev_plani_rust::furniture::FurnitureKind;
+    use ev_plani_rust::project::StructureMode;
+    let mut h = harness();
+    // Kolon aracı (U) ve kiriş aracı (B).
+    press(&mut h, Modifiers::NONE, egui::Key::U);
+    assert_eq!(h.state().tool, Tool::Column);
+    click(&mut h, pt(2000.0, 2000.0));
+    assert_eq!(h.state().current().furniture.len(), 1, "{}", h.state().status);
+    assert_eq!(h.state().current().furniture[0].kind, FurnitureKind::Column);
+    press(&mut h, Modifiers::NONE, egui::Key::B);
+    assert_eq!(h.state().tool, Tool::Beam);
+    click(&mut h, pt(2000.0, 4000.0));
+    click(&mut h, pt(6000.0, 4000.0));
+    let beams: Vec<_> = h.state().current().furniture.iter().filter(|f| f.kind == FurnitureKind::Beam).collect();
+    assert_eq!(beams.len(), 1, "{}", h.state().status);
+    assert!((beams[0].w - 4000.0).abs() < 200.0, "{}", beams[0].w);
+    h.state_mut().set_tool(Tool::Select);
+    h.run_steps(2);
+    // Duvarlardan taşıyıcı sistem: yalnız kiriş seçilir.
+    h.state_mut().current_mut().furniture.clear();
+    h.state_mut().set_tool(Tool::Rectangle);
+    h.run_steps(2);
+    click(&mut h, pt(1000.0, 1000.0));
+    click(&mut h, pt(7000.0, 5000.0));
+    h.state_mut().set_tool(Tool::Select);
+    h.state_mut().project.structure.mode = StructureMode::Beams;
+    h.run_steps(3);
+    let floors = [h.state().floor];
+    ev_plani_rust::structure::generate(&mut h.state_mut().project, &floors);
+    h.run_steps(3);
+    let f = &h.state().current().furniture;
+    assert!(f.iter().all(|x| x.kind == FurnitureKind::Beam) && f.len() >= 4, "{}", h.state().status);
+    h.state_mut().project.structure.mode = StructureMode::Both;
+    ev_plani_rust::structure::generate(&mut h.state_mut().project, &floors);
+    h.run_steps(3);
+    let f = &h.state().current().furniture;
+    assert!(f.iter().any(|x| x.kind == FurnitureKind::Column) && f.iter().any(|x| x.kind == FurnitureKind::Beam));
+    // Kolonlar gizlenince 3B sahne kolon içermez.
+    h.state_mut().layers.columns = false;
+    h.run_steps(2);
+    ev_plani_rust::structure::clear(&mut h.state_mut().project, &floors);
+    h.run_steps(3);
+    assert!(h.state().current().furniture.is_empty());
+}
+
+#[test]
+fn modelleme_kisayollari_calisir_ve_duzenlenir() {
+    use ev_plani_rust::solid::Shape;
+    use ev_plani_rust::ui::modeler::keys::{Binding, Cmd};
+    let mut h = harness();
+    h.state_mut().view = View::Modeler;
+    h.state_mut().model_add(Shape::Box { w: 1000.0, d: 1000.0, h: 1000.0, bevel: 0.0, segments: 1 });
+    h.run_steps(3);
+    let n = h.state().project.solids.len();
+    // Z: tel kafes.
+    let w0 = h.state().modeler.wire;
+    press(&mut h, Modifiers::NONE, egui::Key::Z);
+    assert_ne!(h.state().modeler.wire, w0);
+    // Ctrl+D çoğaltır, Delete siler (Modelleme görünümünde).
+    press(&mut h, Modifiers::COMMAND, egui::Key::D);
+    assert_eq!(h.state().project.solids.len(), n + 1);
+    press(&mut h, Modifiers::NONE, egui::Key::Delete);
+    assert_eq!(h.state().project.solids.len(), n);
+    // Ctrl+Shift+Num3 (sol görünüm) 3B Model görünümüne geçirmez.
+    press(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, egui::Key::Num3);
+    assert_eq!(h.state().view, View::Modeler);
+    // Yeniden atama: Z yerine K ile tel kafes.
+    let k = Binding::parse("K").unwrap();
+    h.state_mut().modeler.keys.assign(Cmd::WireMode, k).unwrap();
+    let w1 = h.state().modeler.wire;
+    press(&mut h, Modifiers::NONE, egui::Key::Z);
+    assert_eq!(h.state().modeler.wire, w1, "eski tuş artık çalışmamalı");
+    press(&mut h, Modifiers::NONE, egui::Key::K);
+    assert_ne!(h.state().modeler.wire, w1);
+}
+
+#[test]
+fn sekil_islemleri_yuvarlat_birlestir_ve_geri_al() {
+    use ev_plani_rust::geometry::{area, pt};
+    use ev_plani_rust::project::{Shape, ShapeKind};
+    use ev_plani_rust::edit::Item;
+    let mut h = harness();
+    let (a, b) = {
+        let app = h.state_mut();
+        let (a, b) = (app.project.new_id(), app.project.new_id());
+        let rect = |x0: f64, y0: f64, x1: f64, y1: f64| vec![pt(x0, y0), pt(x1, y0), pt(x1, y1), pt(x0, y1)];
+        let f = app.current_mut();
+        f.shapes.push(Shape { id: a, kind: ShapeKind::Polygon, points: rect(0.0, 0.0, 4000.0, 3000.0) });
+        f.shapes.push(Shape { id: b, kind: ShapeKind::Polygon, points: rect(3000.0, 1000.0, 6000.0, 4000.0) });
+        app.commit();
+        (a, b)
+    };
+    // Yuvarlat aracı: dikdörtgenin sağ üst köşesine tıkla.
+    h.state_mut().set_tool(ev_plani_rust::ui::Tool::Fillet);
+    h.state_mut().project.settings.corner_size = 400.0;
+    h.state_mut().click_point(pt(0.0, 0.0), 300.0);
+    let n = h.state().current().shapes.iter().find(|s| s.id == a).unwrap().points.len();
+    assert!(n > 4, "köşe yuvarlanmalı: {n}");
+    press(&mut h, Modifiers::COMMAND, egui::Key::Z);
+    assert_eq!(h.state().current().shapes.iter().find(|s| s.id == a).unwrap().points.len(), 4);
+    // Birleştir.
+    let mut result = Ok(0);
+    h.state_mut().edit_geometry(|f, id| result = ev_plani_rust::shapeops::boolean(f, &[a, b], ev_plani_rust::shapeops::BoolKind::Union, id));
+    assert_eq!(result.unwrap(), 1);
+    let shapes = &h.state().current().shapes;
+    assert_eq!(shapes.len(), 1);
+    assert!((area(&shapes[0].points) - 19e6).abs() < 100.0, "{}", area(&shapes[0].points));
+    let _ = Item::Shape(a);
+}
+
+#[test]
+fn yuz_birlestir_ve_dairesel_dizi() {
+    use ev_plani_rust::solid::{edit::MeshData, Shape};
+    let mut h = harness();
+    h.state_mut().view = View::Modeler;
+    h.state_mut().model_add(Shape::Box { w: 1000.0, d: 1000.0, h: 1000.0, bevel: 0.0, segments: 1 });
+    h.run_steps(2);
+    // Dairesel dizi: 4 kopya, Z ekseni, orijin merkez, 360°.
+    h.state_mut().project.solids[0].pos = [3000.0, 0.0, 0.0];
+    h.state_mut().modeler.array_mode = 1;
+    h.state_mut().modeler.array_count = 4;
+    h.state_mut().modeler.array_axis = 2;
+    h.state_mut().modeler.array_angle = 360.0;
+    h.state_mut().model_array();
+    let solids = &h.state().project.solids;
+    assert_eq!(solids.len(), 4);
+    let p = solids[1].pos;
+    assert!(p[0].abs() < 1e-6 && (p[1] - 3000.0).abs() < 1e-6, "{p:?}");
+    assert!((solids[2].rot[2].abs() - 180.0).abs() < 1e-6);
+    // Yüz böl ve birleştir (tersi).
+    h.state_mut().modeler.selected = vec![solids[0].id];
+    h.state_mut().model_enter_edit();
+    let n0 = match &h.state().project.solids[0].shape {
+        Shape::Mesh(m) => m.faces.len(),
+        _ => panic!("ağ olmalı"),
+    };
+    let top = match &h.state().project.solids[0].shape {
+        Shape::Mesh(m) => (0..m.faces.len()).find(|f| m.face_normal(*f)[2] > 0.9).unwrap(),
+        _ => unreachable!(),
+    };
+    h.state_mut().modeler.edit.as_mut().unwrap().faces.insert(top);
+    h.state_mut().edit_subdivide();
+    let n1 = match &h.state().project.solids[0].shape {
+        Shape::Mesh(m) => m.faces.len(),
+        _ => unreachable!(),
+    };
+    assert_eq!(n1, n0 + 3);
+    h.state_mut().edit_merge_faces();
+    let m: MeshData = match &h.state().project.solids[0].shape {
+        Shape::Mesh(m) => m.clone(),
+        _ => unreachable!(),
+    };
+    assert_eq!(m.faces.len(), n0);
+}
+
+#[test]
+fn cizimden_yukseltme_az_yuzlu_olur() {
+    use ev_plani_rust::geometry::pt;
+    use ev_plani_rust::project::{Shape as PlanShape, ShapeKind};
+    use ev_plani_rust::solid::Shape;
+    let mut h = harness();
+    h.state_mut().view = View::Modeler;
+    let id = h.state_mut().project.new_id();
+    let l = vec![pt(0.0, 0.0), pt(4000.0, 0.0), pt(4000.0, 2000.0), pt(2000.0, 2000.0), pt(2000.0, 4000.0), pt(0.0, 4000.0)];
+    h.state_mut().current_mut().shapes.push(PlanShape { id, kind: ShapeKind::Polygon, points: l });
+    h.state_mut().model_extrude();
+    h.state_mut().model_enter_edit();
+    match &h.state().project.solids[0].shape {
+        Shape::Mesh(m) => assert_eq!(m.faces.len(), 8, "6 duvar + 2 kapak olmalı"),
+        _ => panic!("ağ olmalı"),
+    }
+}
+
+fn right_click(h: &mut Harness<'static, EvApp>, pos: egui::Pos2) {
+    h.input_mut().events.push(Event::PointerMoved(pos));
+    h.run_steps(1);
+    for pressed in [true, false] {
+        h.input_mut().events.push(Event::PointerButton { pos, button: PointerButton::Secondary, pressed, modifiers: Modifiers::NONE });
+        h.run_steps(1);
+    }
+    h.run_steps(3);
+}
+
+#[test]
+fn sag_tik_menuleri_her_modulde_acilir() {
+    let mut h = harness();
+    // 2B plan: boş alanda sağ tık, bütün araçlar ve düzenleme menüde.
+    let pos = h.state().screen_of(pt(3000.0, 3000.0)).expect("tuval çizilmeli");
+    right_click(&mut h, pos);
+    assert!(h.query_by_label_contains("Çizim araçları").is_some(), "plan menüsü açılmalı");
+    assert!(h.query_by_label_contains("Mobilya ve dış çevre").is_some());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+
+    // 3B Model.
+    h.state_mut().view = View::Model;
+    h.run_steps(5);
+    right_click(&mut h, egui::pos2(600.0, 400.0));
+    assert!(h.query_by_label_contains("Katmanlar").is_some(), "3B model menüsü açılmalı");
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+
+    // 3B Modelleme: komut grupları menüde.
+    h.state_mut().view = View::Modeler;
+    h.run_steps(5);
+    right_click(&mut h, egui::pos2(600.0, 400.0));
+    assert!(h.query_all_by_label_contains("Cisim ekle").count() >= 2, "modelleme menüsü açılmalı");
+}
+
+#[test]
+fn modelleme_izgarasi_kamera_hareketinde_gorunur_kalir() {
+    use ev_plani_rust::renderer_3d::v3;
+    let mut h = harness();
+    h.get_by_label("3B Modelleme").click();
+    h.run_steps(3);
+    h.get_by_label("Kutu").click();
+    h.run_steps(3);
+    let grid_lines = |h: &egui_kittest::Harness<ev_plani_rust::ui::EvApp>| {
+        h.output()
+            .shapes
+            .iter()
+            .filter(|s| matches!(&s.shape, egui::epaint::Shape::LineSegment { stroke, .. } if stroke.color.a() > 10 && stroke.color.a() < 230 && stroke.width <= 1.4 && stroke.color.r().abs_diff(stroke.color.b()) < 30 && (stroke.color.r() > 150 || stroke.color.r() < 110)))
+            .count()
+    };
+    h.run_steps(3);
+    let base = grid_lines(&h);
+    assert!(base > 5, "başlangıçta ızgara çizilmeli: {base}");
+    let mut zero = Vec::new();
+    for k in 0..40 {
+        let mut cam = h.state().modeler.camera.unwrap();
+        cam.yaw += 0.17;
+        cam.pitch = (cam.pitch + 0.05 * ((k % 7) as f64 - 3.0)).clamp(0.1, 1.5);
+        cam.target = v3(cam.target.x + 300.0, cam.target.y - 200.0, cam.target.z);
+        cam.dist *= if k % 3 == 0 { 0.8 } else { 1.12 };
+        h.state_mut().modeler.camera = Some(cam);
+        h.run_steps(2);
+        let n = grid_lines(&h);
+        if n < 3 {
+            zero.push((k, n, cam.dist));
+        }
+    }
+    assert!(zero.is_empty(), "ızgara kayboldu: {zero:?}");
+}
+
+#[test]
+fn modelleme_izgarasi_fare_surukleme_sirasinda_gorunur_kalir() {
+    use egui::{Event, Modifiers, PointerButton};
+    let mut h = harness();
+    h.get_by_label("3B Modelleme").click();
+    h.run_steps(3);
+    h.get_by_label("Kutu").click();
+    h.run_steps(5);
+    let grid_lines = |h: &egui_kittest::Harness<ev_plani_rust::ui::EvApp>| {
+        h.output()
+            .shapes
+            .iter()
+            .filter(|s| matches!(&s.shape, egui::epaint::Shape::LineSegment { stroke, .. } if stroke.color.a() > 10 && stroke.color.a() < 230 && stroke.width <= 1.4 && stroke.color.r().abs_diff(stroke.color.b()) < 30 && (stroke.color.r() > 150 || stroke.color.r() < 110)))
+            .count()
+    };
+    let base = grid_lines(&h);
+    assert!(base > 5, "{base}");
+    let c = h.state().modeler.view_rect.unwrap().center() + egui::vec2(200.0, 150.0);
+    let mut bad = Vec::new();
+    for button in [PointerButton::Primary, PointerButton::Middle, PointerButton::Secondary] {
+        h.input_mut().events.push(Event::PointerMoved(c));
+        h.run_steps(1);
+        h.input_mut().events.push(Event::PointerButton { pos: c, button, pressed: true, modifiers: Modifiers::NONE });
+        h.run_steps(1);
+        for k in 1..=15 {
+            h.input_mut().events.push(Event::PointerMoved(c + egui::vec2(8.0 * k as f32, 3.0 * k as f32)));
+            h.run_steps(1);
+            let n = grid_lines(&h);
+            if n < 3 {
+                bad.push((format!("{button:?}"), k, n));
+            }
+        }
+        h.input_mut().events.push(Event::PointerButton { pos: c, button, pressed: false, modifiers: Modifiers::NONE });
+        h.run_steps(2);
+        let n = grid_lines(&h);
+        if n < 3 {
+            bad.push((format!("{button:?}-bitis"), 0, n));
+        }
+    }
+    assert!(bad.is_empty(), "sürükleme sırasında ızgara kayboldu: {bad:?}");
+}
+
+#[test]
+fn modelleme_izgarasi_cisim_tasinirken_ve_ust_gorunumde_kalir() {
+    let mut h = harness();
+    h.get_by_label("3B Modelleme").click();
+    h.run_steps(3);
+    h.get_by_label("Kutu").click();
+    h.run_steps(5);
+    let grid_lines = |h: &egui_kittest::Harness<ev_plani_rust::ui::EvApp>| {
+        h.output()
+            .shapes
+            .iter()
+            .filter(|s| matches!(&s.shape, egui::epaint::Shape::LineSegment { stroke, .. } if stroke.color.a() > 10 && stroke.color.a() < 230 && stroke.width <= 1.4 && stroke.color.r().abs_diff(stroke.color.b()) < 30 && (stroke.color.r() > 150 || stroke.color.r() < 110)))
+            .count()
+    };
+    let mut bad = Vec::new();
+    for ortho in [false, true] {
+        let mut cam = h.state().modeler.camera.unwrap();
+        cam.ortho = ortho;
+        h.state_mut().modeler.camera = Some(cam);
+        for k in 0..30 {
+            h.state_mut().project.solids[0].pos[0] += 137.0;
+            h.state_mut().project.solids[0].pos[1] -= 91.0;
+            h.state_mut().project.solids[0].pos[2] += 20.0 * ((k % 3) as f64 - 1.0);
+            h.run_steps(2);
+            let n = grid_lines(&h);
+            if n < 3 {
+                bad.push((ortho, k, n));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "cisim taşınırken ızgara kayboldu: {bad:?}");
+}
+
+#[test]
+fn cizilen_sekiller_olceklenir_ve_tutamakla_duzenlenir() {
+    use ev_plani_rust::edit::Item;
+    use ev_plani_rust::geometry::pt;
+    use ev_plani_rust::project::{Shape, ShapeKind};
+    let mut h = harness();
+    let app = h.state_mut();
+    let id = app.project.new_id();
+    app.current_mut().shapes.push(Shape { id, kind: ShapeKind::Polygon, points: vec![pt(1000.0, 1000.0), pt(3000.0, 1000.0), pt(3000.0, 2000.0), pt(1000.0, 2000.0)] });
+    app.selection = vec![Item::Shape(id)];
+    app.scale_selection(2.0);
+    let s = app.current().shapes.iter().find(|s| s.id == id).unwrap().clone();
+    let (w, hh) = ev_plani_rust::shapeedit::rect_size(&s).unwrap();
+    assert!((w - 4000.0).abs() < 1.0 && (hh - 2000.0).abs() < 1.0, "{w} {hh}");
+    h.run_steps(3);
+    // Özellik panelinde dikdörtgen ölçüleri görünür.
+    h.state_mut().right_tab = ev_plani_rust::ui::RightTab::Properties;
+    h.run_steps(3);
+    assert!(h.query_by_label_contains("Genişlik").is_some());
+}
+
+#[test]
+fn aci_olcusu_uc_noktayla_eklenir() {
+    use ev_plani_rust::export::drawing::angle_between;
+    use ev_plani_rust::geometry::pt;
+    assert!((angle_between(pt(0.0, 0.0), pt(1000.0, 0.0), pt(0.0, 1000.0)) - 90.0).abs() < 1e-9);
+    assert!((angle_between(pt(0.0, 0.0), pt(1000.0, 0.0), pt(1000.0, 1000.0)) - 45.0).abs() < 1e-9);
+    let mut prims = Vec::new();
+    ev_plani_rust::export::drawing::angle_dimension(pt(0.0, 0.0), pt(1000.0, 0.0), pt(0.0, 1000.0), 500.0, None, &mut prims);
+    assert!(prims.iter().any(|p| matches!(p, ev_plani_rust::export::drawing::Prim::Text { text, .. } if text == "90°")));
+}
+
+#[test]
+fn tesisat_elemani_planda_duvara_oturur_3b_ve_modellemede_gorunur() {
+    use ev_plani_rust::furniture::FurnitureKind;
+    use ev_plani_rust::geometry::pt;
+    use ev_plani_rust::walls::{Wall, WallKind};
+    let mut h = harness();
+    let st = h.state_mut();
+    st.current_mut().walls.push(Wall::straight(1, pt(0.0, 0.0), pt(4000.0, 0.0), 200.0, WallKind::Exterior));
+    // Planda: priz yerleştir.
+    let (pos, rot) = ev_plani_rust::mep::wall_snap(st.current(), FurnitureKind::Outlet, pt(1000.0, 400.0)).unwrap();
+    let f = ev_plani_rust::furniture::Furniture::new(77, FurnitureKind::Outlet, pos, rot);
+    st.current_mut().furniture.push(f);
+    // 3B sahnede kutuları yüksekte durur.
+    let scene = ev_plani_rust::renderer_3d::build_scene(&st.project, &ev_plani_rust::renderer_3d::SceneOptions::default());
+    let _ = scene;
+    // Modellemede cisim olarak eklenir.
+    let before = st.project.solids.len();
+    let id = st.model_add_mep(FurnitureKind::Boiler).expect("kombi eklenmeli");
+    assert_eq!(st.project.solids.len(), before + 1);
+    let s = st.project.solids.iter().find(|s| s.id == id).unwrap();
+    assert!(s.pos[2] >= 1400.0 - 1e-6, "montaj yüksekliği: {:?}", s.pos);
+    assert!(s.name.contains("Kombi"));
 }

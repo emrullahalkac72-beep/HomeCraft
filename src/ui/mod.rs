@@ -1,10 +1,11 @@
 //! Masaüstü arayüzü: uygulama durumu, eylemler, menüler ve kısayollar.
 
 mod canvas;
+mod context;
 mod icons;
 mod panels;
 mod looks;
-mod modeler;
+pub mod modeler;
 pub use looks::Scope;
 mod view3d;
 
@@ -41,10 +42,31 @@ pub enum Tool {
     Circle,
     Polygon,
     Dimension,
+    /// Üç noktalı açı ölçüsü (tepe, iki kol).
+    Angle,
     Trim,
     Extend,
     Opening(OpeningKind),
     Furniture(FurnitureKind),
+    /// Ayarlardaki boyutlarla kolon yerleştirir.
+    Column,
+    /// İki noktayla kiriş çizer.
+    Beam,
+    /// İki çizgi/duvar arasına veya çokgen köşesine yuvarlak köşe.
+    Fillet,
+    /// Köşeye pah.
+    Chamfer,
+    /// İki çizgiyi kesişimde tamamlar.
+    Corner,
+}
+
+/// Menü satırı: tıklanınca menüyü kapatır.
+pub(crate) fn menu_item(ui: &mut egui::Ui, icon: Icon, text: &str, shortcut: &str) -> bool {
+    let clicked = icons::button(ui, icon, text, shortcut, false).clicked();
+    if clicked {
+        ui.close();
+    }
+    clicked
 }
 
 impl Tool {
@@ -61,10 +83,16 @@ impl Tool {
             Tool::Circle => "Çember".into(),
             Tool::Polygon => "Çokgen".into(),
             Tool::Dimension => "Ölçü".into(),
+            Tool::Angle => "Açı ölçüsü".into(),
             Tool::Trim => "Kes".into(),
             Tool::Extend => "Uzat".into(),
             Tool::Opening(k) => k.label().into(),
             Tool::Furniture(k) => k.label().into(),
+            Tool::Column => "Kolon".into(),
+            Tool::Beam => "Kiriş".into(),
+            Tool::Fillet => "Yuvarlat".into(),
+            Tool::Chamfer => "Pah".into(),
+            Tool::Corner => "Köşe".into(),
         }
     }
     pub fn hint(self) -> &'static str {
@@ -79,10 +107,16 @@ impl Tool {
             Tool::Circle => "Merkez, sonra yarıçap noktası",
             Tool::Polygon => "Köşeleri tıklayın · Enter veya ilk köşe: kapat",
             Tool::Dimension => "İki ölçü noktası, sonra ölçü çizgisinin yeri",
+            Tool::Angle => "Önce açının tepe noktası, sonra iki kolun ucu, en son yayın yeri (kapı vb. açıları için)",
             Tool::Trim => "Silinecek duvar/çizgi parçasına tıklayın",
             Tool::Extend => "Uzatılacak duvar/çizginin ucuna yakın tıklayın",
             Tool::Opening(_) => "Bir duvarın üzerine tıklayın · Esc: bitir",
             Tool::Furniture(_) => "Yerleştirmek için tıklayın · R: döndür · Esc: bitir",
+            Tool::Column => "Kolon yerine tıklayın (boyut: Plan sekmesi → Taşıyıcı sistem) · R: döndür · Esc: bitir",
+            Tool::Beam => "Kirişin iki ucunu tıklayın (genişlik ve derinlik: Plan sekmesi → Taşıyıcı sistem)",
+            Tool::Fillet => "Çokgen/dikdörtgenin köşesine tıklayın ya da iki çizgi/duvar tıklayın (korunacak taraflara) · yarıçap üstteki Ölçü kutusunda",
+            Tool::Chamfer => "Çokgen/dikdörtgenin köşesine tıklayın ya da iki çizgi/duvar tıklayın (korunacak taraflara) · pah uzaklığı üstteki Ölçü kutusunda",
+            Tool::Corner => "İki çizgi/duvarı korunacak taraflarından tıklayın; kesişimde tamamlanır",
         }
     }
 }
@@ -128,6 +162,8 @@ pub enum ExportKind {
 
 pub struct Layers {
     pub furniture: bool,
+    pub columns: bool,
+    pub beams: bool,
     pub labels: bool,
     pub room_fill: bool,
     pub dims: bool,
@@ -160,6 +196,9 @@ pub struct EvApp {
     pub coord_input: String,
     pub(crate) canvas: canvas::CanvasState,
     pub(crate) view3d: view3d::View3DState,
+    /// Eevee benzeri hızlı önizleme ayarları ve gölge önbelleği.
+    pub(crate) realistic: crate::preview::Settings,
+    pub(crate) preview_cache: crate::preview::Cache,
     pub modeler: modeler::ModelerState,
     pub alternatives: Vec<Alternative>,
     pub chosen: Option<usize>,
@@ -181,14 +220,17 @@ pub struct EvApp {
     pub edit_block: usize,
     pub(crate) ai_error: Option<String>,
     pub(crate) ai_pending: Option<Receiver<Result<String, String>>>,
+    /// Web: dosya seçiciden gelen doku ve onu isteyen düzenleyici.
+    pub(crate) texture_salt: String,
+    pub(crate) picked_texture: Option<crate::finish::Finish>,
     pub(crate) ai_file: Option<PathBuf>,
     pub(crate) rotate_angle: f64,
     pub(crate) wall_kind: Option<WallKind>,
     pub(crate) rect_as_walls: bool,
     pub(crate) issues: Vec<Issue>,
     pending: Option<Pending>,
-    show_info: bool,
-    show_about: bool,
+    pub show_info: bool,
+    pub show_about: bool,
     preview: Option<Preview>,
     autosave_path: Option<PathBuf>,
     last_autosave: f64,
@@ -238,11 +280,13 @@ impl Default for EvApp {
             camera: Camera2D::default(),
             left_tab: LeftTab::Plan,
             right_tab: RightTab::Properties,
-            layers: Layers { furniture: true, labels: true, room_fill: true, dims: true },
+            layers: Layers { furniture: true, columns: true, beams: true, labels: true, room_fill: true, dims: true },
             status: "Hoş geldiniz. Soldaki girdileri belirleyip “Plan oluştur”a basın veya çizim araçlarını kullanın.".into(),
             coord_input: String::new(),
             canvas: Default::default(),
             view3d: Default::default(),
+            realistic: Default::default(),
+            preview_cache: Default::default(),
             modeler: Default::default(),
             alternatives: Vec::new(),
             chosen: None,
@@ -260,6 +304,8 @@ impl Default for EvApp {
             edit_block: 0,
             ai_error: None,
             ai_pending: None,
+            texture_salt: String::new(),
+            picked_texture: None,
             ai_file: None,
             rotate_angle: 45.0,
             wall_kind: None,
@@ -291,12 +337,28 @@ impl EvApp {
         if let Some(p) = &app.ai_file {
             app.ai = AiSettings::load(p);
         }
+        if let Some(p) = app.autosave_path.as_ref().map(|p| p.with_file_name("dil.txt")) {
+            if let Ok(c) = std::fs::read_to_string(p) {
+                crate::i18n::set_lang(crate::i18n::Lang::from_code(&c));
+            }
+        }
         app.dark = app.theme_file().and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|s| s.trim() == "koyu");
+        app.load_keymap();
         app.recovery = app.autosave_path.clone().filter(|p| p.exists());
         if let Some(path) = open {
             app.open_path(&path);
         }
         app
+    }
+
+    /// Arayüz dilini değiştirir ve sonraki açılış için hatırlar.
+    pub fn set_language(&mut self, lang: crate::i18n::Lang) {
+        crate::i18n::set_lang(lang);
+        if let Some(path) = self.autosave_path.as_ref().map(|p| p.with_file_name("dil.txt")) {
+            let _ = path.parent().map(std::fs::create_dir_all);
+            let _ = std::fs::write(path, lang.code());
+        }
+        self.status = crate::i18n::pick("Dil: Türkçe", "Language: English").to_string();
     }
 
     fn theme_file(&self) -> Option<PathBuf> {
@@ -461,7 +523,7 @@ impl EvApp {
 
     pub fn save_as(&mut self) -> bool {
         let name = format!("{}.{FILE_EXT}", safe_name(&self.project.name));
-        match rfd::FileDialog::new().add_filter("Ev planı projesi", &[FILE_EXT]).set_file_name(name).save_file() {
+        match crate::platform::save_dialog("Ev planı projesi", &[FILE_EXT], name) {
             Some(p) => self.save_to(p),
             None => {
                 self.status = "Kaydetme iptal edildi.".into();
@@ -471,8 +533,19 @@ impl EvApp {
     }
 
     fn open_dialog(&mut self) {
-        if let Some(p) = rfd::FileDialog::new().add_filter("Ev planı projesi", &[FILE_EXT, "json", "bak"]).pick_file() {
+        if let Some(p) = crate::platform::pick_dialog(crate::platform::Pick::Project, "Ev planı projesi", &[FILE_EXT, "json", "bak"]) {
             self.open_path(&p);
+        }
+    }
+
+    /// Web sürümünde tarayıcıdan gelen proje dosyasını açar.
+    pub fn open_bytes(&mut self, name: &str, bytes: &[u8]) {
+        match std::str::from_utf8(bytes).map_err(|e| format!("Dosya okunamadı: {e}")).and_then(Project::from_json) {
+            Ok(p) => {
+                self.replace_project(p, None);
+                self.status = format!("Açıldı: {name}");
+            }
+            Err(e) => self.status = e,
         }
     }
 
@@ -723,6 +796,11 @@ impl EvApp {
         }
         let history = self.ai_history[start..].to_vec();
         let (tx, rx) = std::sync::mpsc::channel();
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = tx.send(ai::send(&settings, &context, &history));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         std::thread::spawn(move || {
             let _ = tx.send(ai::send(&settings, &context, &history));
         });
@@ -921,6 +999,16 @@ impl EvApp {
         self.edit_geometry(|f, _| edit::rotate(f, &sel, center, deg));
     }
 
+    pub fn scale_selection(&mut self, k: f64) {
+        if self.selection.is_empty() || !(0.05..=20.0).contains(&k) {
+            return;
+        }
+        let sel = self.selection.clone();
+        let center = edit::selection_center(self.current(), &sel);
+        self.edit_geometry(|f, _| crate::shapeedit::scale(f, &sel, center, k));
+        self.status = format!("Seçim ×{k:.2} ölçeklendi.");
+    }
+
     pub fn select_all(&mut self) {
         self.selection = edit::all_items(self.current());
         self.tool = Tool::Select;
@@ -940,6 +1028,8 @@ impl EvApp {
     pub fn sheet_options(&self) -> SheetOptions {
         let mut o = SheetOptions::from_project(&self.project);
         o.draw.furniture = self.layers.furniture;
+        o.draw.columns = self.layers.columns;
+        o.draw.beams = self.layers.beams;
         o.draw.labels = self.layers.labels;
         o.draw.room_fill = self.layers.room_fill;
         o.draw.auto_dims = self.layers.dims;
@@ -972,7 +1062,7 @@ impl EvApp {
             ExportKind::Csv => ("CSV", "csv"),
         };
         let name = format!("{}.{ext}", safe_name(&self.project.name));
-        if let Some(p) = rfd::FileDialog::new().add_filter(label, &[ext]).set_file_name(name).save_file() {
+        if let Some(p) = crate::platform::save_dialog(label, &[ext], name) {
             self.export_to(kind, &p, opt);
         }
     }
@@ -980,6 +1070,10 @@ impl EvApp {
     // ------------------------------------------------------------ Arayüz
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
+        // Kısayol düzenleyici tuş beklerken hiçbir kısayol çalışmaz.
+        if self.modeler.key_editor.capture.is_some() {
+            return;
+        }
         let cmd = Modifiers::COMMAND;
         let key = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
         if key(cmd, Key::N) {
@@ -1005,26 +1099,13 @@ impl EvApp {
         if key(cmd, Key::Z) {
             self.undo();
         }
-        if key(cmd, Key::A) {
-            if self.view == View::Modeler {
-                self.model_select_all();
-            } else {
+        // 3B Modelleme tuşları (Ctrl+A, Ctrl+D, Del, Esc, F ...) Kısayol düzenleyiciden yönetilir.
+        if self.view != View::Modeler {
+            if key(cmd, Key::A) {
                 self.select_all();
             }
-        }
-        if key(cmd, Key::D) {
-            if self.view == View::Modeler {
-                self.model_duplicate();
-            } else {
+            if key(cmd, Key::D) {
                 self.duplicate_selection();
-            }
-        }
-        if self.view == View::Modeler {
-            if key(Modifiers::NONE, Key::Delete) || key(Modifiers::NONE, Key::Backspace) {
-                self.model_delete();
-            }
-            if key(Modifiers::NONE, Key::Escape) {
-                self.model_escape();
             }
         }
         // Ctrl+C / Ctrl+V sistem panosu olayları olarak gelir.
@@ -1072,8 +1153,14 @@ impl EvApp {
             (Key::C, Tool::Circle),
             (Key::P, Tool::Polygon),
             (Key::M, Tool::Dimension),
+            (Key::G, Tool::Angle),
             (Key::T, Tool::Trim),
             (Key::E, Tool::Extend),
+            (Key::U, Tool::Column),
+            (Key::B, Tool::Beam),
+            (Key::J, Tool::Fillet),
+            (Key::N, Tool::Chamfer),
+            (Key::I, Tool::Corner),
         ] {
             if key(Modifiers::NONE, k) {
                 self.set_tool(t);
@@ -1089,7 +1176,7 @@ impl EvApp {
         if key(Modifiers::NONE, Key::G) {
             self.project.settings.grid_visible = !self.project.settings.grid_visible;
         }
-        if key(Modifiers::NONE, Key::F) {
+        if self.view != View::Modeler && key(Modifiers::NONE, Key::F) {
             self.camera.fit_requested = true;
             self.view3d.refit();
             self.modeler.refit();
@@ -1105,109 +1192,119 @@ impl EvApp {
         }
     }
 
+    pub(super) fn file_menu(&mut self, ui: &mut egui::Ui) {
+        if menu_item(ui, Icon::New, "Yeni proje", "Ctrl+N") {
+            self.request(Pending::New);
+        }
+        if menu_item(ui, Icon::Open, "Aç…", "Ctrl+O") {
+            self.request(Pending::Open);
+        }
+        if menu_item(ui, Icon::Save, "Kaydet", "Ctrl+S") {
+            self.save();
+        }
+        if menu_item(ui, Icon::SaveAs, "Farklı kaydet…", "Ctrl+Shift+S") {
+            self.save_as();
+        }
+        ui.separator();
+        if menu_item(ui, Icon::Info, "Proje bilgileri…", "") {
+            self.show_info = true;
+        }
+        if menu_item(ui, Icon::Print, "Yazdırma önizlemesi…", "") {
+            self.open_preview();
+        }
+        icons::submenu(ui, Icon::Export, "Dışa aktar", |ui| {
+            for (text, kind) in [
+                ("PDF (tüm katlar + raporlar)…", ExportKind::Pdf),
+                ("SVG (etkin kat)…", ExportKind::Svg),
+                ("DXF (etkin kat)…", ExportKind::Dxf),
+                ("PNG görseli…", ExportKind::Png),
+                ("JPG görseli…", ExportKind::Jpg),
+                ("Metraj ve maliyet CSV…", ExportKind::Csv),
+            ] {
+                if menu_item(ui, Icon::Export, text, "") {
+                    let opt = self.sheet_options();
+                    self.export_dialog(kind, &opt);
+                }
+            }
+        });
+        ui.separator();
+        if menu_item(ui, Icon::Exit, "Çıkış", "") {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    pub(super) fn edit_menu(&mut self, ui: &mut egui::Ui) {
+        if menu_item(ui, Icon::Undo, "Geri al", "Ctrl+Z") {
+            self.undo();
+        }
+        if menu_item(ui, Icon::Redo, "Yinele", "Ctrl+Y") {
+            self.redo();
+        }
+        ui.separator();
+        if menu_item(ui, Icon::SelectAll, "Tümünü seç", "Ctrl+A") {
+            self.select_all();
+        }
+        if menu_item(ui, Icon::Duplicate, "Çoğalt", "Ctrl+D") {
+            self.duplicate_selection();
+        }
+        if menu_item(ui, Icon::Rotate, "Döndür 90°", "R") {
+            self.rotate_selection(90.0);
+        }
+        if menu_item(ui, Icon::Delete, "Sil", "Del") {
+            self.delete_selection();
+        }
+        ui.separator();
+        if menu_item(ui, Icon::Mirror, "Planı aynala", "") {
+            self.mirror_plan();
+        }
+    }
+
+    pub(super) fn view_menu(&mut self, ui: &mut egui::Ui) {
+        if menu_item(ui, Icon::Plan, "2B plan", "2") {
+            self.view = View::Plan;
+        }
+        if menu_item(ui, Icon::Model, "3B model", "3") {
+            self.view = View::Model;
+        }
+        if menu_item(ui, Icon::Model, "3B modelleme", "4") {
+            self.view = View::Modeler;
+        }
+        if menu_item(ui, Icon::Fit, "Ekrana sığdır", "F") {
+            self.camera.fit_requested = true;
+            self.view3d.refit();
+            self.modeler.refit();
+        }
+        ui.separator();
+        ui.checkbox(&mut self.project.settings.grid_visible, "Izgara (G)");
+        ui.checkbox(&mut self.layers.furniture, "Mobilyalar");
+        ui.checkbox(&mut self.layers.columns, "Kolonlar");
+        ui.checkbox(&mut self.layers.beams, "Kirişler");
+        ui.checkbox(&mut self.layers.labels, "Oda etiketleri");
+        ui.checkbox(&mut self.layers.room_fill, "Zemin renkleri");
+        ui.checkbox(&mut self.layers.dims, "Otomatik dış ölçüler");
+        ui.separator();
+        let mut dark = self.dark;
+        if ui.checkbox(&mut dark, "Koyu tema").changed() {
+            self.set_dark(dark);
+        }
+        ui.separator();
+        ui.label("Dil / Language");
+        let cur = crate::i18n::lang();
+        if ui.radio(cur == crate::i18n::Lang::Tr, "Türkçe").clicked() && cur != crate::i18n::Lang::Tr {
+            self.set_language(crate::i18n::Lang::Tr);
+        }
+        if ui.radio(cur == crate::i18n::Lang::En, "English").clicked() && cur != crate::i18n::Lang::En {
+            self.set_language(crate::i18n::Lang::En);
+        }
+    }
+
     fn menu_bar(&mut self, ui: &mut egui::Ui) {
         egui::MenuBar::new().ui(ui, |ui| {
-            let item = |ui: &mut egui::Ui, icon: Icon, text: &str, shortcut: &str| {
-                let clicked = icons::button(ui, icon, text, shortcut, false).clicked();
-                if clicked {
-                    ui.close();
-                }
-                clicked
-            };
-            ui.menu_button("Dosya", |ui| {
-                if item(ui, Icon::New, "Yeni proje", "Ctrl+N") {
-                    self.request(Pending::New);
-                }
-                if item(ui, Icon::Open, "Aç…", "Ctrl+O") {
-                    self.request(Pending::Open);
-                }
-                if item(ui, Icon::Save, "Kaydet", "Ctrl+S") {
-                    self.save();
-                }
-                if item(ui, Icon::SaveAs, "Farklı kaydet…", "Ctrl+Shift+S") {
-                    self.save_as();
-                }
-                ui.separator();
-                if item(ui, Icon::Info, "Proje bilgileri…", "") {
-                    self.show_info = true;
-                }
-                if item(ui, Icon::Print, "Yazdırma önizlemesi…", "") {
-                    self.open_preview();
-                }
-                icons::submenu(ui, Icon::Export, "Dışa aktar", |ui| {
-                    for (text, kind) in [
-                        ("PDF (tüm katlar + raporlar)…", ExportKind::Pdf),
-                        ("SVG (etkin kat)…", ExportKind::Svg),
-                        ("DXF (etkin kat)…", ExportKind::Dxf),
-                        ("PNG görseli…", ExportKind::Png),
-                        ("JPG görseli…", ExportKind::Jpg),
-                        ("Metraj ve maliyet CSV…", ExportKind::Csv),
-                    ] {
-                        if item(ui, Icon::Export, text, "") {
-                            let opt = self.sheet_options();
-                            self.export_dialog(kind, &opt);
-                        }
-                    }
-                });
-                ui.separator();
-                if item(ui, Icon::Exit, "Çıkış", "") {
-                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-                }
-            });
-            ui.menu_button("Düzen", |ui| {
-                if item(ui, Icon::Undo, "Geri al", "Ctrl+Z") {
-                    self.undo();
-                }
-                if item(ui, Icon::Redo, "Yinele", "Ctrl+Y") {
-                    self.redo();
-                }
-                ui.separator();
-                if item(ui, Icon::SelectAll, "Tümünü seç", "Ctrl+A") {
-                    self.select_all();
-                }
-                if item(ui, Icon::Duplicate, "Çoğalt", "Ctrl+D") {
-                    self.duplicate_selection();
-                }
-                if item(ui, Icon::Rotate, "Döndür 90°", "R") {
-                    self.rotate_selection(90.0);
-                }
-                if item(ui, Icon::Delete, "Sil", "Del") {
-                    self.delete_selection();
-                }
-                ui.separator();
-                if item(ui, Icon::Mirror, "Planı aynala", "") {
-                    self.mirror_plan();
-                }
-            });
-            ui.menu_button("Görünüm", |ui| {
-                if item(ui, Icon::Plan, "2B plan", "2") {
-                    self.view = View::Plan;
-                }
-                if item(ui, Icon::Model, "3B model", "3") {
-                    self.view = View::Model;
-                }
-                if item(ui, Icon::Model, "3B modelleme", "4") {
-                    self.view = View::Modeler;
-                }
-                if item(ui, Icon::Fit, "Ekrana sığdır", "F") {
-                    self.camera.fit_requested = true;
-                    self.view3d.refit();
-                    self.modeler.refit();
-                }
-                ui.separator();
-                ui.checkbox(&mut self.project.settings.grid_visible, "Izgara (G)");
-                ui.checkbox(&mut self.layers.furniture, "Mobilyalar");
-                ui.checkbox(&mut self.layers.labels, "Oda etiketleri");
-                ui.checkbox(&mut self.layers.room_fill, "Zemin renkleri");
-                ui.checkbox(&mut self.layers.dims, "Otomatik dış ölçüler");
-                ui.separator();
-                let mut dark = self.dark;
-                if ui.checkbox(&mut dark, "Koyu tema").changed() {
-                    self.set_dark(dark);
-                }
-            });
+            ui.menu_button("Dosya", |ui| self.file_menu(ui));
+            ui.menu_button("Düzen", |ui| self.edit_menu(ui));
+            ui.menu_button("Görünüm", |ui| self.view_menu(ui));
             ui.menu_button("Yardım", |ui| {
-                if item(ui, Icon::Help, "Hakkında ve kısayollar", "") {
+                if menu_item(ui, Icon::Help, "Hakkında ve kısayollar", "") {
                     self.show_about = true;
                 }
             });
@@ -1267,8 +1364,14 @@ impl EvApp {
                 (Tool::Circle, "C"),
                 (Tool::Polygon, "P"),
                 (Tool::Dimension, "M"),
+                (Tool::Angle, "G"),
                 (Tool::Trim, "T"),
                 (Tool::Extend, "E"),
+                (Tool::Column, "U"),
+                (Tool::Beam, "B"),
+                (Tool::Fillet, "J"),
+                (Tool::Chamfer, "N"),
+                (Tool::Corner, "I"),
             ] {
                 if ui.add(Ribbon::new(Icon::of(t), &t.label()).selected(self.tool == t)).on_hover_text(format!("{} ({k})", t.hint())).clicked() {
                     self.set_tool(t);
@@ -1326,7 +1429,16 @@ impl EvApp {
                         ui.selectable_value(&mut self.wall_kind, None, "İç duvar (kalınlık yukarıdan)");
                         ui.selectable_value(&mut self.wall_kind, Some(WallKind::Exterior), "Dış duvar (25 cm)");
                         ui.selectable_value(&mut self.wall_kind, Some(WallKind::Railing), "Korkuluk");
+                        ui.selectable_value(&mut self.wall_kind, Some(WallKind::Garden), "Site duvarı (bahçe)");
                     });
+                }
+                Tool::Fillet | Tool::Chamfer => {
+                    let mut v = s.unit.from_mm(s.corner_size);
+                    icons::mark(ui, Icon::Thickness);
+                    ui.label(if self.tool == Tool::Fillet { "Yarıçap" } else { "Pah uzaklığı" });
+                    if ui.add(egui::DragValue::new(&mut v).speed(s.unit.from_mm(10.0)).suffix(format!(" {}", s.unit.label()))).changed() {
+                        s.corner_size = s.unit.to_mm(v).clamp(10.0, 20_000.0);
+                    }
                 }
                 Tool::Rectangle | Tool::Square => {
                     if icons::button(ui, Icon::Wall, "Duvar olarak çiz", "", self.rect_as_walls).clicked() {
@@ -1551,7 +1663,47 @@ impl EvApp {
     }
 
     /// Tüm arayüzü çizer (testlerden de çağrılır).
+    /// Web sürümünde tarayıcı dosya seçicisinden gelenleri işler.
+    fn poll_picked(&mut self, ctx: &egui::Context) {
+        use crate::platform::{pick_waiting, take_picked, Pick};
+        if let Some((name, bytes)) = take_picked(Pick::Project) {
+            self.open_bytes(&name, &bytes);
+        }
+        if let Some((name, bytes)) = take_picked(Pick::Image) {
+            match self.add_texture_bytes(&name, &bytes) {
+                Ok(f) => self.picked_texture = Some(f),
+                Err(e) => self.status = e,
+            }
+        }
+        if pick_waiting() {
+            egui::Area::new(egui::Id::new("pick_wait")).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).order(egui::Order::Foreground).show(ctx, |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.heading("Dosya seç");
+                    ui.label("Dosya seçiciyi açmak için ekrana bir kez daha dokunun.");
+                });
+            });
+            ctx.request_repaint_after(std::time::Duration::from_millis(150));
+        }
+        if self.picked_texture.is_some() {
+            ctx.request_repaint();
+        }
+    }
+
+    /// Küçük ekranlarda (telefon/tablet) arayüzü ekrana sığacak şekilde küçültür.
+    #[cfg(target_arch = "wasm32")]
+    fn auto_scale(&self, ctx: &egui::Context) {
+        let zoom = ctx.zoom_factor();
+        let width = ctx.screen_rect().width() * zoom;
+        let target = (width / 1100.0).clamp(0.5, 1.0);
+        if (target - zoom).abs() > 0.03 {
+            ctx.set_zoom_factor(target);
+        }
+    }
+
     pub fn show(&mut self, ctx: &egui::Context) {
+        #[cfg(target_arch = "wasm32")]
+        self.auto_scale(ctx);
+        self.poll_picked(ctx);
         if ctx.style().visuals.dark_mode != self.dark {
             ctx.set_theme(if self.dark { egui::Theme::Dark } else { egui::Theme::Light });
         }
@@ -1593,7 +1745,7 @@ impl EvApp {
         if !interacting {
             self.commit();
         }
-        let title = format!("{}{} — {APP_NAME} · {PUBLISHER}", self.project.name, if self.is_dirty() { " *" } else { "" });
+        let title = format!("{}{} — {} · {PUBLISHER}", self.project.name, if self.is_dirty() { " *" } else { "" }, crate::i18n::t(APP_NAME));
         if title != self.title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.title = title;
@@ -1615,6 +1767,7 @@ pub fn safe_name(s: &str) -> String {
 }
 
 pub fn setup_style(ctx: &egui::Context) {
+    crate::i18n::install();
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert("dejavu".into(), std::sync::Arc::new(egui::FontData::from_static(crate::export::font::FONT)));
     // Türkçe karakter ve simgeler için yedek yazı tipi.

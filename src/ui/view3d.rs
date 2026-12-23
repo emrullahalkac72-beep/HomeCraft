@@ -1,5 +1,6 @@
 //! 3B görünüm: yazılım çiziciyi dokuya aktarır, yörünge ve yürüme kameraları.
 
+use super::icons::Icon;
 use super::{safe_name, EvApp};
 use crate::geometry::{label_point, pt};
 use super::Scope;
@@ -29,6 +30,7 @@ pub struct View3DState {
     scene: Option<(u64, Scene)>,
     texture: Option<(String, egui::TextureHandle)>,
     dirty_options: u64,
+    want_png: bool,
 }
 
 
@@ -60,15 +62,112 @@ impl EvApp {
         Camera { target: v3(start.x, start.y, z), yaw: 0.0, pitch: 0.05, dist: 0.0, walk: true, ortho: false }
     }
 
+    /// 3B Model sağ tık menüsü: katmanlar, görünüm kipleri, boya, çatı ve dışa aktarma.
+    fn model_context_menu(&mut self, ui: &mut egui::Ui) {
+        ui.set_min_width(200.0);
+        let mut changed = false;
+        let walking = self.view3d.camera.is_some_and(|c| c.walk);
+        ui.label(egui::RichText::new("Görünüm kipi").strong());
+        if super::menu_item(ui, Icon::Model, "Dış görünüm", "") {
+            self.view3d.camera = None;
+            self.view3d.options.roof = true;
+            changed = true;
+        }
+        if super::menu_item(ui, Icon::Model, "Kesit (çatısız)", "") {
+            self.view3d.camera = None;
+            self.view3d.options.roof = false;
+            changed = true;
+        }
+        if super::menu_item(ui, Icon::Model, if walking { "Yürümeyi bırak" } else { "İç mekânda yürü" }, "") {
+            if walking {
+                self.view3d.camera = None;
+            } else {
+                self.view3d.camera = Some(self.walk_camera());
+                self.view3d.options.ceiling = true;
+            }
+            changed = true;
+        }
+        ui.separator();
+        ui.label(egui::RichText::new("Katmanlar").strong());
+        let o = &mut self.view3d.options;
+        changed |= ui.checkbox(&mut o.roof, "Çatı").changed();
+        changed |= ui.checkbox(&mut o.ceiling, "Tavan").changed();
+        changed |= ui.checkbox(&mut o.furniture, "Mobilya ve dış çevre").changed();
+        changed |= ui.checkbox(&mut o.columns, "Kolon").changed();
+        changed |= ui.checkbox(&mut o.beams, "Kiriş").changed();
+        changed |= ui.checkbox(&mut o.solids, "3B modelleme cisimleri").changed();
+        changed |= ui.checkbox(&mut o.textures, "Doku").changed();
+        if self.project.floors.len() > 1 {
+            ui.menu_button("Gösterilen katlar", |ui| {
+                changed |= ui.selectable_value(&mut self.view3d.options.top_floor, usize::MAX, "Tüm katlar").changed();
+                for i in 0..self.project.floors.len() {
+                    changed |= ui.selectable_value(&mut self.view3d.options.top_floor, i, format!("{} ve altı", crate::project::floor_name(i))).changed();
+                }
+            });
+        }
+        ui.menu_button("Çatı türü", |ui| {
+            for r in crate::project::RoofKind::ALL {
+                changed |= ui.selectable_value(&mut self.project.roof, r, r.label()).changed();
+            }
+            ui.add(egui::DragValue::new(&mut self.project.roof_pitch).range(5.0..=55.0).suffix("° eğim"));
+        });
+        ui.menu_button("Duvar yüksekliği", |ui| {
+            let mut h = self.project.settings.wall_height / 1000.0;
+            if ui.add(egui::DragValue::new(&mut h).speed(0.02).range(2.2..=5.0).suffix(" m")).changed() {
+                self.project.settings.wall_height = h * 1000.0;
+                changed = true;
+            }
+        });
+        ui.separator();
+        ui.checkbox(&mut self.view3d.brush.on, "✏ Boya (duvar/zemin)");
+        if self.view3d.brush.on {
+            ui.menu_button("Boya kapsamı", |ui| {
+                let b = &mut self.view3d.brush;
+                ui.selectable_value(&mut b.scope, Scope::Single, "Tek duvar");
+                ui.selectable_value(&mut b.scope, Scope::Room, "Tüm oda");
+                ui.selectable_value(&mut b.scope, Scope::Floor, "Tüm kat");
+                ui.checkbox(&mut b.erase, "Silgi (varsayılana döndür)");
+            });
+        }
+        if super::menu_item(ui, Icon::Export, "Görseli kaydet…", "") {
+            self.view3d.want_png = true;
+        }
+        if changed {
+            self.view3d.dirty_options = (self.view3d.dirty_options + 1) % 1000;
+        }
+        self.module_switch_menu(ui);
+        ui.menu_button("Düzen", |ui| self.edit_menu(ui));
+        ui.menu_button("Görünüm", |ui| self.view_menu(ui));
+    }
+
+    /// Eevee benzeri önizleme denetimleri (3B Model ve 3B Modelleme ortak).
+    pub(crate) fn preview_controls(&mut self, ui: &mut egui::Ui) {
+        let p = &mut self.realistic;
+        ui.checkbox(&mut p.on, "Gerçekçi önizleme").on_hover_text("Eevee benzeri: güneş gölgesi, ortam tıkanması, gökyüzü yansıması, cam ve filmik ton. Yazılım çizicidir; büyük sahnede yavaşlayabilir.");
+        if p.on {
+            ui.label("Güneş yönü");
+            ui.add(egui::DragValue::new(&mut p.sun_az).range(0.0..=360.0).speed(1.0).suffix("°"));
+            ui.label("yükseklik");
+            ui.add(egui::DragValue::new(&mut p.sun_el).range(3.0..=88.0).speed(0.5).suffix("°"));
+            ui.checkbox(&mut p.shadows, "Gölge");
+            ui.checkbox(&mut p.ao, "Ortam tıkanması");
+            ui.checkbox(&mut p.reflections, "Yansıma");
+            ui.label("Pozlama");
+            ui.add(egui::DragValue::new(&mut p.exposure).range(0.3..=3.0).speed(0.02));
+        }
+    }
+
     pub(super) fn view3d_ui(&mut self, ui: &mut egui::Ui) {
         let mut changed = false;
-        let mut save_png = false;
+        let mut save_png = std::mem::take(&mut self.view3d.want_png);
         let walking = self.view3d.camera.is_some_and(|c| c.walk);
         ui.horizontal_wrapped(|ui| {
             let o = &mut self.view3d.options;
             changed |= ui.checkbox(&mut o.roof, "Çatı").changed();
             changed |= ui.checkbox(&mut o.ceiling, "Tavan").changed();
             changed |= ui.checkbox(&mut o.furniture, "Mobilya").changed();
+            changed |= ui.checkbox(&mut o.columns, "Kolon").changed();
+            changed |= ui.checkbox(&mut o.beams, "Kiriş").changed();
             changed |= ui.checkbox(&mut o.textures, "Doku").changed();
             if self.project.floors.len() > 1 {
                 let text = if o.top_floor == usize::MAX { "Tüm katlar".to_string() } else { format!("{} ve altı", crate::project::floor_name(o.top_floor)) };
@@ -117,6 +216,9 @@ impl EvApp {
                 }
             });
         }
+        ui.horizontal_wrapped(|ui| {
+            self.preview_controls(ui);
+        });
         ui.horizontal(|ui| {
             ui.label("Duvar yüksekliği");
             let mut h = self.project.settings.wall_height / 1000.0;
@@ -156,6 +258,10 @@ impl EvApp {
         }
         if response.hovered() {
             let scroll = ui.input(|i| i.smooth_scroll_delta.y) as f64;
+            let pinch = ui.input(|i| i.zoom_delta()) as f64;
+            if !cam.walk && (pinch - 1.0).abs() > 1e-4 {
+                cam.dist = (cam.dist / pinch).clamp(1500.0, scene.radius * 8.0);
+            }
             if cam.walk {
                 cam.step(scroll * 8.0, 0.0);
             } else {
@@ -197,9 +303,9 @@ impl EvApp {
         let scale = if interacting { 0.6 } else { ui.ctx().pixels_per_point().min(1.5) };
         let (w, h) = (((rect.width() * scale) as usize).min(1600), ((rect.height() * scale) as usize).min(1200));
         let tex_key = format!("{key}/{w}x{h}/{:.4}/{:.4}/{:.1}/{:.0}/{:.0}/{:.0}/{}", cam.yaw, cam.pitch, cam.dist, cam.target.x, cam.target.y, cam.target.z, cam.walk);
-        let tex_key = format!("{tex_key}/{}", self.dark);
+        let tex_key = format!("{tex_key}/{}/{:?}", self.dark, self.realistic);
         if w > 16 && h > 16 && self.view3d.texture.as_ref().is_none_or(|t| t.0 != tex_key) {
-            let img = render(scene, &cam, w, h);
+            let img = if self.realistic.on { crate::preview::render(scene, &cam, w, h, &self.realistic, &mut self.preview_cache) } else { render(scene, &cam, w, h) };
             let color = egui::ColorImage::from_rgba_unmultiplied([img.width, img.height], &img.rgba);
             self.view3d.texture = Some((tex_key, ui.ctx().load_texture("view3d", color, egui::TextureOptions::LINEAR)));
         }
@@ -224,14 +330,15 @@ impl EvApp {
         if save_png {
             let mut day = scene.clone();
             day.dark_sky = false;
-            let img = render(&day, &cam, 2400, 1600);
+            let img = if self.realistic.on { crate::preview::render(&day, &cam, 2400, 1600, &self.realistic, &mut self.preview_cache) } else { render(&day, &cam, 2400, 1600) };
             let name = format!("{}_3b.png", safe_name(&self.project.name));
-            if let Some(path) = rfd::FileDialog::new().add_filter("PNG", &["png"]).add_filter("JPG", &["jpg"]).set_file_name(name).save_file() {
+            if let Some(path) = crate::platform::save_dialog("PNG", &["png", "jpg"], name) {
                 self.status = match crate::export::raster::save_rgba(&path, &img.rgba, 2400, 1600) {
                     Ok(()) => format!("3B görsel kaydedildi: {}", path.display()),
                     Err(e) => e,
                 };
             }
         }
+        response.context_menu(|ui| self.model_context_menu(ui));
     }
 }

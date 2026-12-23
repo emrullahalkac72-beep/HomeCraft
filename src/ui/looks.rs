@@ -36,6 +36,19 @@ impl EvApp {
         self.commit();
         let id = self.project.new_id();
         let t = CustomTexture::load(id, path)?;
+        self.push_texture(id, t)
+    }
+
+    /// Bellekteki resimden doku ekler (web sürümü).
+    pub fn add_texture_bytes(&mut self, name: &str, bytes: &[u8]) -> Result<Finish, String> {
+        self.commit();
+        let id = self.project.new_id();
+        let stem = std::path::Path::new(name).file_stem().map_or_else(|| "Resim".into(), |s| s.to_string_lossy().into_owned());
+        let t = CustomTexture::from_bytes(id, &stem, bytes)?;
+        self.push_texture(id, t)
+    }
+
+    fn push_texture(&mut self, id: u64, t: CustomTexture) -> Result<Finish, String> {
         self.status = format!("Doku eklendi: {}", t.name);
         self.project.textures.push(t);
         self.commit();
@@ -44,6 +57,12 @@ impl EvApp {
 
     /// Görünüm düzenleyicisi. Değişiklik varsa yeni değeri döndürür (`Some(None)`: varsayılana dön).
     pub(super) fn look_editor(&mut self, ui: &mut egui::Ui, salt: &str, current: Finish, overridden: bool) -> Option<Option<Finish>> {
+        if self.texture_salt == salt {
+            if let Some(f) = self.picked_texture.take() {
+                self.texture_salt.clear();
+                return Some(Some(f));
+            }
+        }
         let mut f = current;
         let mut load = false;
         let mut reset = false;
@@ -90,7 +109,8 @@ impl EvApp {
             }
         });
         if load {
-            if let Some(path) = rfd::FileDialog::new().add_filter("Resim", &["png", "jpg", "jpeg"]).pick_file() {
+            self.texture_salt = salt.to_string();
+            if let Some(path) = crate::platform::pick_dialog(crate::platform::Pick::Image, "Resim", &["png", "jpg", "jpeg"]) {
                 match self.add_texture(&path) {
                     Ok(loaded) => return Some(Some(loaded)),
                     Err(e) => self.status = e,

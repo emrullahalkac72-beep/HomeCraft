@@ -171,7 +171,14 @@ const MAX_IMAGE: u32 = 512;
 impl CustomTexture {
     /// PNG/JPG dosyasını küçültüp projeye eklenebilir hale getirir; saydamlık beyaza karıştırılır.
     pub fn load(id: u64, path: &std::path::Path) -> Result<Self, String> {
-        let img = image::open(path).map_err(|e| format!("Resim okunamadı (PNG veya JPG olmalı): {e}"))?;
+        let bytes = std::fs::read(path).map_err(|e| format!("Resim okunamadı: {e}"))?;
+        let name = path.file_stem().map_or_else(|| "Resim".into(), |s| s.to_string_lossy().into_owned());
+        Self::from_bytes(id, &name, &bytes)
+    }
+
+    /// Bellekteki PNG/JPG verisinden (web sürümü için).
+    pub fn from_bytes(id: u64, name: &str, bytes: &[u8]) -> Result<Self, String> {
+        let img = image::load_from_memory(bytes).map_err(|e| format!("Resim okunamadı (PNG veya JPG olmalı): {e}"))?;
         let img = if img.width().max(img.height()) > MAX_IMAGE { img.thumbnail(MAX_IMAGE, MAX_IMAGE) } else { img };
         let rgba = img.to_rgba8();
         let (w, h) = rgba.dimensions();
@@ -188,8 +195,7 @@ impl CustomTexture {
         }
         let mut data = Vec::new();
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 85).encode_image(&rgb).map_err(|e| format!("Resim işlenemedi: {e}"))?;
-        let name = path.file_stem().map_or_else(|| "Resim".into(), |s| s.to_string_lossy().into_owned());
-        Ok(Self { id, name, data: b64_encode(&data), width: w, height: h, average: sum.map(|s| (s / (w as u64 * h as u64)) as u8) })
+        Ok(Self { id, name: name.to_string(), data: b64_encode(&data), width: w, height: h, average: sum.map(|s| (s / (w as u64 * h as u64)) as u8) })
     }
 }
 

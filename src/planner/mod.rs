@@ -120,6 +120,8 @@ pub struct PlanInput {
     pub laundry: bool,
     pub storage: bool,
     pub balcony: bool,
+    /// Balkon sayısı (balkon açıkken).
+    pub balcony_count: u32,
     pub terrace: bool,
     pub garage: bool,
     pub large_living: bool,
@@ -174,6 +176,7 @@ impl Default for PlanInput {
             laundry: true,
             storage: false,
             balcony: false,
+            balcony_count: 1,
             terrace: true,
             garage: false,
             large_living: false,

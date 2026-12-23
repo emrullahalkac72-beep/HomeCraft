@@ -3,7 +3,9 @@
 
 pub mod csg;
 pub mod edit;
+pub mod house;
 pub mod mesh;
+pub mod modify;
 
 pub use csg::{Op, Poly, P3};
 pub use edit::MeshData;
@@ -78,13 +80,16 @@ pub struct Solid {
     pub scale: P3,
     pub visible: bool,
     pub shape: Shape,
+    /// Tüm cisim için malzeme/doku (yüzlerin kendi malzemesi yoksa kullanılır).
+    #[serde(default)]
+    pub finish: Option<crate::finish::Finish>,
 }
 
 pub const COLORS: [[u8; 3]; 6] = [[110, 160, 215], [220, 150, 80], [130, 185, 120], [200, 110, 120], [165, 135, 200], [190, 190, 185]];
 
 impl Solid {
     pub fn new(id: u64, name: String, shape: Shape) -> Self {
-        Self { id, name, color: COLORS[0], pos: [0.0; 3], rot: [0.0; 3], scale: [1.0; 3], visible: true, shape }
+        Self { id, name, color: COLORS[0], pos: [0.0; 3], rot: [0.0; 3], scale: [1.0; 3], visible: true, shape, finish: None }
     }
 
     /// Dönüşüm uygulanmamış ağ.
@@ -166,6 +171,15 @@ impl Solid {
             }
         }
         polys
+    }
+
+    /// `local_mesh()` ile aynı sırada, her çokgenin malzemesi (yoksa `None`: düz renk).
+    pub fn poly_finishes(&self) -> Vec<Option<crate::finish::Finish>> {
+        match &self.shape {
+            Shape::Mesh(m) => m.polys_indexed(self.color).into_iter().map(|(_, f)| m.finish_of(f).or(self.finish)).collect(),
+            _ if self.finish.is_none() => Vec::new(),
+            _ => vec![self.finish; self.local_mesh().len()],
+        }
     }
 
     pub fn mesh(&self) -> Vec<Poly> {
@@ -254,6 +268,51 @@ pub fn separate(s: &Solid) -> Option<Vec<Solid>> {
     )
 }
 
+fn rot_matrix(axis: usize, deg: f64) -> [[f64; 3]; 3] {
+    let (s, c) = deg.to_radians().sin_cos();
+    let (i, j) = ((axis + 1) % 3, (axis + 2) % 3);
+    let mut m = [[0.0; 3]; 3];
+    m[0][0] = 1.0;
+    m[1][1] = 1.0;
+    m[2][2] = 1.0;
+    m[i][i] = c;
+    m[i][j] = -s;
+    m[j][i] = s;
+    m[j][j] = c;
+    m
+}
+
+fn mat_mul(a: [[f64; 3]; 3], b: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
+    let mut m = [[0.0; 3]; 3];
+    for r in 0..3 {
+        for c in 0..3 {
+            m[r][c] = (0..3).map(|k| a[r][k] * b[k][c]).sum();
+        }
+    }
+    m
+}
+
+/// Dünya ekseni (`axis`: 0=X,1=Y,2=Z) etrafında, `center` noktasından `deg` derece döndürülmüş kopya.
+/// `rotate_self` açıksa kopyanın kendisi de döner (halka düzeni), kapalıysa yönü korunur.
+pub fn rotated_copy(s: &Solid, center: P3, axis: usize, deg: f64, rotate_self: bool) -> Solid {
+    let r = rot_matrix(axis, deg);
+    let v = csg::sub(s.pos, center);
+    let mut out = s.clone();
+    out.pos = csg::add(center, [0, 1, 2].map(|i| r[i][0] * v[0] + r[i][1] * v[1] + r[i][2] * v[2]));
+    if rotate_self {
+        // Cismin yönelimi: önce X, sonra Y, sonra Z (M = Rz·Ry·Rx).
+        let m = mat_mul(rot_matrix(2, s.rot[2]), mat_mul(rot_matrix(1, s.rot[1]), rot_matrix(0, s.rot[0])));
+        let m = mat_mul(r, m);
+        let ry = (-m[2][0]).clamp(-1.0, 1.0).asin();
+        out.rot = if m[2][0].abs() > 0.999_999 {
+            [0.0, ry.to_degrees(), (-m[0][1]).atan2(m[1][1]).to_degrees()]
+        } else {
+            [m[2][1].atan2(m[2][2]).to_degrees(), ry.to_degrees(), m[1][0].atan2(m[0][0]).to_degrees()]
+        };
+    }
+    out
+}
+
 /// Cismi bir eksen boyunca `count` eşit parçaya böler; `gap` parçalar arasındaki boşluktur.
 pub fn split(s: &Solid, axis: usize, count: u32, gap: f64, new_id: &mut dyn FnMut() -> u64) -> Result<Vec<Solid>, String> {
     let (lo, hi) = s.bounds().ok_or("Cisim boş.")?;
@@ -300,7 +359,7 @@ fn export_meshes(solids: &[Solid]) -> Vec<(String, Vec<[P3; 3]>)> {
 
 /// Wavefront OBJ (mm).
 pub fn to_obj(solids: &[Solid]) -> String {
-    let mut out = String::from("# Ev Planı Tasarımcısı — Emrullah ALKAÇ (birim: mm, Z yukarı)\n");
+    let mut out = String::from("# HomeCraft — Emrullah ALKAÇ (birim: mm, Z yukarı)\n");
     let mut n = 0;
     for (name, tris) in export_meshes(solids) {
         out.push_str(&format!("o {}\n", name.replace(char::is_whitespace, "_")));
@@ -392,6 +451,29 @@ mod tests {
         let rounded = solid(Shape::Box { w: 1000.0, d: 1000.0, h: 1000.0, bevel: 80.0, segments: 3 });
         for op in BoolOp::ALL {
             check(&boolean(9, op, vec![rounded.clone(), s.clone()]).unwrap());
+        }
+    }
+
+    #[test]
+    fn dairesel_dizi_konum_ve_yonelim() {
+        let mut s = cube(1000.0);
+        s.pos = [3000.0, 0.0, 0.0];
+        let c = rotated_copy(&s, [0.0; 3], 2, 90.0, true);
+        assert!(csg::len(csg::sub(c.pos, [0.0, 3000.0, 0.0])) < 1e-6);
+        assert!((c.rot[2] - 90.0).abs() < 1e-6 && c.rot[0].abs() < 1e-6);
+        let keep = rotated_copy(&s, [0.0; 3], 2, 90.0, false);
+        assert_eq!(keep.rot, [0.0; 3]);
+        // Dönmüş bir cisimde X ekseni çevresi: dünya noktaları ayni dönüşle eşleşmeli.
+        let mut t = cube(1000.0);
+        t.pos = [0.0, 2000.0, 500.0];
+        t.rot = [10.0, 20.0, 30.0];
+        let r = rotated_copy(&t, [100.0, 200.0, 300.0], 0, 55.0, true);
+        let m = rot_matrix(0, 55.0);
+        for p in [[1.0, 2.0, 3.0], [-400.0, 250.0, 90.0]] {
+            let w = t.apply(p);
+            let v = csg::sub(w, [100.0, 200.0, 300.0]);
+            let expect = csg::add([100.0, 200.0, 300.0], [0, 1, 2].map(|i| m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2]));
+            assert!(csg::len(csg::sub(r.apply(p), expect)) < 1e-6, "{:?} {:?}", r.apply(p), expect);
         }
     }
 

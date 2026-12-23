@@ -56,6 +56,15 @@ fn garaj_balkon_depo_calisma() {
 }
 
 #[test]
+fn birden_fazla_balkon_uretilir() {
+    let input = PlanInput { total_area: 200.0, balcony: true, balcony_count: 3, terrace: false, bedrooms: 4, ..Default::default() };
+    assert_sound(&input);
+    let plan = run(&input);
+    let n = plan.alternatives[0].floors.iter().flat_map(|f| f.rooms.iter()).filter(|r| r.kind == RoomKind::Balcony).count();
+    assert!(n >= 2, "balkon sayısı {n}");
+}
+
+#[test]
 fn oda_alanlari_toplami_proje_alanini_asmaz() {
     let input = PlanInput { total_area: 130.0, terrace: false, ..Default::default() };
     for a in run(&input).alternatives {

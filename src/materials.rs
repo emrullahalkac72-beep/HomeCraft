@@ -91,9 +91,9 @@ pub fn roofs(p: &Project) -> Vec<(usize, f64, Bounds)> {
 pub fn takeoff(p: &Project, s: &CostSettings) -> Takeoff {
     let h = p.settings.wall_height;
     let mut t = Takeoff::default();
-    let mut wall_area = [0.0f64; 3];
-    let mut wall_len = [0.0f64; 3];
-    let mut wall_vol = [0.0f64; 3];
+    let mut wall_area = [0.0f64; 4];
+    let mut wall_len = [0.0f64; 4];
+    let mut wall_vol = [0.0f64; 4];
     let (mut plaster, mut facade, mut paint, mut wall_tile, mut wallpaper, mut wood) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     let mut floors = [0.0f64; 6];
     let mut screed = 0.0;
@@ -115,7 +115,7 @@ pub fn takeoff(p: &Project, s: &CostSettings) -> Takeoff {
         for w in &floor.walls {
             let k = WallKind::ALL.iter().position(|x| *x == w.kind).unwrap_or(0);
             let holes: f64 = floor.openings.iter().filter(|o| o.wall == w.id).map(|o| o.width * o.height.min(h)).sum();
-            let height = if w.kind == WallKind::Railing { 1100.0 } else { h };
+            let height = w.kind.fixed_height().unwrap_or(h);
             let face = (w.length() * height - holes).max(0.0);
             wall_len[k] += w.length() / 1000.0;
             wall_area[k] += face / 1e6;
@@ -126,7 +126,7 @@ pub fn takeoff(p: &Project, s: &CostSettings) -> Takeoff {
                     plaster += face / 1e6;
                 }
                 WallKind::Interior => plaster += 2.0 * face / 1e6,
-                WallKind::Railing => {}
+                WallKind::Railing | WallKind::Garden => {}
             }
         }
         for v in floor.room_views() {
@@ -237,6 +237,14 @@ pub fn takeoff(p: &Project, s: &CostSettings) -> Takeoff {
     add("cati", "Çatı", "Çatı kaplaması ve taşıyıcısı", "m²", roof, true);
     add("cati_yalitim", "Çatı", "Çatı ısı/su yalıtımı", "m²", roof, true);
     add("korkuluk", "Doğrama", "Korkuluk", "m", wall_len[2], true);
+    add("site_duvari", "Dış çevre", "Site (bahçe) duvarı, 1,8 m", "m", wall_len[3], true);
+    let site_area = |k: FurnitureKind| p.floors.iter().flat_map(|f| f.furniture.iter()).filter(|x| x.kind == k).map(|x| x.w * x.d / 1e6).sum::<f64>();
+    add("parke_tasi", "Dış çevre", "Parke taşı döşemesi", "m²", site_area(FurnitureKind::Paving) + site_area(FurnitureKind::Parking), true);
+    add("cim", "Dış çevre", "Çim kaplama", "m²", site_area(FurnitureKind::Lawn), true);
+    add("havuz", "Dış çevre", "Havuz", "m²", site_area(FurnitureKind::Pool), false);
+    let site_count = |k: FurnitureKind| p.floors.iter().flat_map(|f| f.furniture.iter()).filter(|x| x.kind == k).count() as f64;
+    add("kamelya", "Dış çevre", "Kamelya", "adet", site_count(FurnitureKind::Gazebo), false);
+    add("agac", "Dış çevre", "Ağaç", "adet", site_count(FurnitureKind::Tree), false);
     add("kapi_dis", "Doğrama", "Dış (çelik) kapı", "adet", doors[0] as f64, false);
     add("kapi_ic", "Doğrama", "İç kapı", "adet", doors[1] as f64, false);
     add("kapi_cift", "Doğrama", "Çift kanatlı kapı", "adet", doors[2] as f64, false);

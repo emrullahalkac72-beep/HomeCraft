@@ -22,22 +22,22 @@ pub fn v3(x: f64, y: f64, z: f64) -> V3 {
 }
 
 impl V3 {
-    fn sub(self, o: V3) -> V3 {
+    pub fn sub(self, o: V3) -> V3 {
         v3(self.x - o.x, self.y - o.y, self.z - o.z)
     }
-    fn add(self, o: V3) -> V3 {
+    pub fn add(self, o: V3) -> V3 {
         v3(self.x + o.x, self.y + o.y, self.z + o.z)
     }
-    fn mul(self, k: f64) -> V3 {
+    pub fn mul(self, k: f64) -> V3 {
         v3(self.x * k, self.y * k, self.z * k)
     }
-    fn dot(self, o: V3) -> f64 {
+    pub fn dot(self, o: V3) -> f64 {
         self.x * o.x + self.y * o.y + self.z * o.z
     }
-    fn cross(self, o: V3) -> V3 {
+    pub fn cross(self, o: V3) -> V3 {
         v3(self.y * o.z - self.z * o.y, self.z * o.x - self.x * o.z, self.x * o.y - self.y * o.x)
     }
-    fn norm(self) -> V3 {
+    pub fn norm(self) -> V3 {
         let l = self.dot(self).sqrt();
         if l < 1e-9 {
             v3(0.0, 0.0, 1.0)
@@ -114,6 +114,18 @@ impl Scene {
     }
     /// Görünümü malzemeye ve boyanabilir yüzeye çevirir.
     fn look(&mut self, finish: &Finish, surface: Surface, project: &Project, textures: bool) -> ([u8; 3], u32, u32) {
+        let (color, mat) = self.material(finish, project, textures);
+        let s = match self.surfaces.iter().position(|x| *x == surface) {
+            Some(i) => i as u32 + 1,
+            None => {
+                self.surfaces.push(surface);
+                self.surfaces.len() as u32
+            }
+        };
+        (color, mat, s)
+    }
+    /// Boyanamayan yüzeyler (cisimler) için renk ve malzeme.
+    pub fn material(&mut self, finish: &Finish, project: &Project, textures: bool) -> ([u8; 3], u32) {
         let mips = textures.then(|| finish::texture(finish, &project.textures)).flatten();
         let mat = mips.map_or(0, |mips| {
             let size = (finish.size.max(50.0), finish.size.max(50.0) * mips.aspect);
@@ -125,14 +137,12 @@ impl Scene {
                 }
             }
         });
-        let s = match self.surfaces.iter().position(|x| *x == surface) {
-            Some(i) => i as u32 + 1,
-            None => {
-                self.surfaces.push(surface);
-                self.surfaces.len() as u32
-            }
-        };
-        (finish::flat_color(finish, &project.textures), mat, s)
+        (finish::flat_color(finish, &project.textures), mat)
+    }
+    /// Malzemeli (dokulu) çokgen; boyanamaz.
+    pub fn polygon_finished(&mut self, pts: &[V3], finish: &Finish, project: &Project, textures: bool) {
+        let (color, mat) = self.material(finish, project, textures);
+        self.painted(pts, color, 255, mat, 0);
     }
     /// Dışbükey taban çokgeninden prizma.
     pub fn prism(&mut self, base: &[Pt], z0: f64, z1: f64, color: [u8; 3], alpha: u8) {
@@ -165,7 +175,7 @@ fn joints(walls: &[Wall], w: &Wall) -> Vec<f64> {
     let len = w.length();
     let mut out: Vec<f64> = walls
         .iter()
-        .filter(|o| o.id != w.id)
+        .filter(|o| o.id != w.id && (o.kind == WallKind::Garden) == (w.kind == WallKind::Garden))
         .flat_map(|o| [(o.a, o.thickness), (o.b, o.thickness)])
         .filter_map(|(p, t)| {
             let (at, distance) = w.project(p);
@@ -207,6 +217,9 @@ pub struct SceneOptions {
     pub roof: bool,
     pub ceiling: bool,
     pub furniture: bool,
+    /// Taşıyıcı sistem: kolonlar ve kirişler.
+    pub columns: bool,
+    pub beams: bool,
     /// 3B modelleme cisimleri.
     pub solids: bool,
     /// Dokular çizilsin (kapalıysa düz renk).
@@ -217,7 +230,7 @@ pub struct SceneOptions {
 
 impl Default for SceneOptions {
     fn default() -> Self {
-        Self { roof: false, ceiling: false, furniture: true, solids: true, textures: true, top_floor: usize::MAX }
+        Self { roof: false, ceiling: false, furniture: true, columns: true, beams: true, solids: true, textures: true, top_floor: usize::MAX }
     }
 }
 
@@ -245,8 +258,12 @@ pub fn build_scene(project: &Project, opt: &SceneOptions) -> Scene {
         }
         for w in &floor.walls {
             w.polygon(0.0).iter().for_each(|p| bb.add(*p));
-            let height = if w.kind == WallKind::Railing { 1100.0 } else { h };
-            let color = if w.kind == WallKind::Exterior { EXT_COLOR } else { WALL_COLOR };
+            let height = w.kind.fixed_height().unwrap_or(h);
+            let color = match w.kind {
+                WallKind::Exterior => EXT_COLOR,
+                WallKind::Garden => [176, 160, 138],
+                _ => WALL_COLOR,
+            };
             let slab = |s: &mut Scene, from: f64, to: f64, z0: f64, z1: f64, half: f64, color, alpha| {
                 if to - from > 1.0 {
                     for q in w.quads(from, to, half) {
@@ -347,9 +364,12 @@ pub fn build_scene(project: &Project, opt: &SceneOptions) -> Scene {
             if !opt.furniture && !structural {
                 continue;
             }
+            if (f.kind == FurnitureKind::Column && !opt.columns) || (f.kind == FurnitureKind::Beam && !opt.beams) {
+                continue;
+            }
             // Merdiven, kolon ve kiriş kat yüksekliğine uyar.
             let mut f = f.clone();
-            let mut lift = 0.0;
+            let mut lift = f.z;
             match f.kind {
                 FurnitureKind::Stairs => f.h = if fi + 1 < project.floors.len() { level } else { 1.0 },
                 FurnitureKind::Column => f.h = h,
@@ -366,6 +386,13 @@ pub fn build_scene(project: &Project, opt: &SceneOptions) -> Scene {
                 }
                 f.h = level;
             }
+            if f.kind.outdoor() {
+                f.corners().iter().for_each(|p| bb.add(*p));
+            }
+            // Zemin kaplamasının üstündeki nesneler (park yerinde araba) kaplama kalınlığı kadar yükselir.
+            if !f.kind.ground() && !structural {
+                lift += floor.furniture.iter().filter(|g| g.kind.ground() && g.kind != FurnitureKind::Pool && g.hit(f.pos)).map(|g| g.h).fold(0.0, f64::max);
+            }
             for (r, z0, z1, color) in f.boxes() {
                 let base = [pt(r[0], r[1]), pt(r[2], r[1]), pt(r[2], r[3]), pt(r[0], r[3])].map(|p| f.world(p));
                 s.prism(&base, z + lift + z0 + 3.0, z + lift + z1 + 3.0, color, 255);
@@ -375,12 +402,17 @@ pub fn build_scene(project: &Project, opt: &SceneOptions) -> Scene {
     let mut tallest = 0.0f64;
     if opt.solids {
         for solid in project.solids.iter().filter(|x| x.visible) {
-            for poly in solid.mesh() {
+            let fins = solid.poly_finishes();
+            for (k, poly) in solid.mesh().into_iter().enumerate() {
                 for p in &poly.pts {
                     bb.add(pt(p[0], p[1]));
                     tallest = tallest.max(p[2]);
                 }
-                s.polygon(&poly.pts.iter().map(|p| v3(p[0], p[1], p[2])).collect::<Vec<_>>(), poly.color, 255);
+                let pts: Vec<V3> = poly.pts.iter().map(|p| v3(p[0], p[1], p[2])).collect();
+                match fins.get(k).copied().flatten() {
+                    Some(f) => s.polygon_finished(&pts, &f, project, opt.textures),
+                    None => s.polygon(&pts, poly.color, 255),
+                }
             }
         }
     }
@@ -484,12 +516,14 @@ pub struct Image {
     pub width: usize,
     pub height: usize,
     pub rgba: Vec<u8>,
+    /// Derinlik belleği (perspektifte 1/z, ortografikte normalleştirilmiş; büyük = yakın).
+    pub depth: Vec<f32>,
 }
 
-const NEAR: f64 = 80.0;
+pub const NEAR: f64 = 30.0;
 /// Ortografik görünümde göz, hedefin bu kadar gerisine alınır (kırpma olmasın).
-pub const ORTHO_BACK: f64 = 200_000.0;
-const ORTHO_DEPTH: f64 = 400_000.0;
+pub const ORTHO_BACK: f64 = 1_000_000.0;
+pub const ORTHO_DEPTH: f64 = 4_000_000.0;
 
 struct Mapping<'a> {
     material: &'a Material,
@@ -701,7 +735,7 @@ pub fn render(scene: &Scene, cam: &Camera, width: usize, height: usize) -> Image
             }
         }
     }
-    Image { width, height, rgba }
+    Image { width, height, rgba, depth }
 }
 
 #[cfg(test)]

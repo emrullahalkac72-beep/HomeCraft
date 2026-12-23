@@ -78,6 +78,8 @@ pub fn render(page: &[Prim], width: f64, height: f64, ppm: f64) -> Result<Pixmap
                 }
             }
             Prim::Text { pos, text, size, color, align, angle, .. } => {
+                let tr_text = crate::i18n::t(text);
+                let text = &tr_text;
                 let width = font::text_width(text, *size);
                 let dx = match align {
                     Align::Left => 0.0,
@@ -108,14 +110,15 @@ pub fn render(page: &[Prim], width: f64, height: f64, ppm: f64) -> Result<Pixmap
 pub fn save_rgba(path: &std::path::Path, rgba: &[u8], w: u32, h: u32) -> Result<(), String> {
     let img = image::RgbaImage::from_raw(w, h, rgba.to_vec()).ok_or("Geçersiz görüntü boyutu.")?;
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    let mut buf = Vec::new();
     let result = match ext.as_str() {
         "jpg" | "jpeg" => {
-            let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
             let rgb = image::DynamicImage::ImageRgba8(img).to_rgb8();
-            rgb.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(file, 92))
+            rgb.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 92))
         }
-        "png" => img.save_with_format(path, image::ImageFormat::Png),
+        "png" => img.write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Png),
         _ => return Err("Görsel uzantısı .png veya .jpg olmalıdır.".into()),
     };
-    result.map_err(|e| format!("Görsel kaydedilemedi: {e}"))
+    result.map_err(|e| format!("Görsel kaydedilemedi: {e}"))?;
+    crate::platform::write(path, &buf).map_err(|e| format!("Görsel kaydedilemedi: {e}"))
 }

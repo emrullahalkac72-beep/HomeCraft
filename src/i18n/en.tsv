@@ -1,0 +1,1418 @@
+ (bu katta)	 (this floor)
+ ({} duvar)	 ({} walls)
+ Daire alanlarını artırın veya oda sayısını azaltın.	Increase the flat areas or reduce the number of rooms.
+ Mevcut bina ölçüsüne sığmıyor olabilir: daire sayısını veya oda sayısını azaltın.	It may not fit the existing building size: reduce the number of flats or rooms.
+ adet	pcs
+ · {} kat	 · {} floors
++ Kat	+ Floor
++ İşçilik / malzeme kalemi ekle	+ Add labour / material item
+- Salon	- Living room
+0: ortak alan	0: shared area
+1 dilim düz pah, fazlası yuvarlatır.	1 slice is a flat chamfer, more rounds it off.
+10 cm'den kısa duvar parçası.	Wall segment shorter than 10 cm.
+120 m² ev oluştur, balkon kapısı ekle	Create a 120 m² house, add a balcony door
+150 m² tek katlı ev oluştur. 3 yatak odası, geniş salon, ayrı mutfak, 2 banyo, 1 WC, çamaşır odası ve teras olsun. Salon bahçeye baksın.	Create a 150 m² single-storey house. 3 bedrooms, large living room, separate kitchen, 2 bathrooms, 1 WC, laundry room and terrace. The living room should face the garden.
+1:{:.0} kâğıda sığmadı; 1:{used:.0} kullanılacak.	1:{:.0} did not fit on the sheet; 1:{used:.0} will be used.
+2B Plan	2D Plan
+2B plan	2D plan
+2B plan / 3B model / 3B modelleme	2D plan / 3D model / 3D modelling
+2B plandaki Çember, Çokgen veya Dikdörtgen çizimlerini cisme çevirir	Converts the Circle, Polygon or Rectangle drawings in the 2D plan into solids
+3 bloklu site, her blokta 5 katlı ve her katta 2 daire, apartman olsun	A 3-block site, each block 5 storeys with 2 flats per floor, apartment
+3 ve üzeri yatak odasında ikinci banyo konforu artırır.	A second bathroom adds comfort in 3+ bedroom flats.
+3B Model	3D Model
+3B Modelleme	3D Modelling
+3B görsel kaydedildi: {}	3D image saved: {}
+3B model	3D model
+3B modelleme	3D modelling
+4 kişilik yemek masası	4-person dining table
+5 katlı apartman yap, her katta 4 daire olsun, daireler 3+1 120 m²	Build a 5-storey apartment building with 4 flats per floor, flats 3+1 120 m²
+6 kişilik yemek masası	6-person dining table
+90° döndür	Rotate 90°
+@dx;dy (seçimi taşı)	@dx;dy (move selection)
+API anahtarı	API key
+API anahtarı kabul edilmedi	API key was not accepted
+Ad	Name
+Adres	Address
+Adsız alana etiket ekle ({:.1} m²)	Add a label to the unnamed area ({:.1} m²)
+Adsız kapalı alan ({a:.1} m²).	Unnamed enclosed area ({a:.1} m²).
+Adsız oda	Unnamed room
+Adım	Step
+Ahşap deck	Wooden deck
+Ahşap duvar kaplaması	Wooden wall cladding
+Ahşap kaplama	Wood cladding
+Ahşap lambri	Wooden panelling
+Aile Salonu	Family Room
+Aktarılacak ev yok. Önce 2B planda duvar çizin veya plan oluşturun.	No house to transfer. First draw walls in the 2D plan or generate a plan.
+Alan uyumu	Area fit
+Alan {}	Area {}
+Alan: {:.2} m²	Area: {:.2} m²
+Alanlar	Areas
+Alt	Bottom
+Alt katın dış duvarlarıyla yeni kat	New floor with the exterior walls of the floor below
+Alt yarıçap	Bottom radius
+Alternatifler	Alternatives
+Anahtar şifrelenmeden ayar dosyasına yazılır. Ortak bilgisayarda işareti kaldırın.	The key is written to the settings file unencrypted. Untick this on a shared computer.
+Anahtar: aistudio.google.com. Ücretsiz kullanım kotası vardır (koşulları Google belirler).	Key: aistudio.google.com. There is a free usage quota (terms set by Google).
+Anahtar: console.anthropic.com. Kullanım ücretlidir.	Key: console.anthropic.com. Usage is paid.
+Anahtarı bu bilgisayarda sakla	Store the key on this computer
+Anladıklarım:\n• {}	What I understood:\n• {}
+Antre	Entrance hall
+Antre / Garaj	Entrance hall / Garage
+Apartman	Apartment building
+Apartman · {scope}	Apartment building · {scope}
+Apartmanda puan yalnız oda alanı ve oranlarının uyumunu gösterir.	For apartment buildings the score only reflects the fit of room areas and proportions.
+Ara toplam	Subtotal
+Aradaki boşluk	Gap between
+Araya kapı sığmadı.	The door did not fit in between.
+Arka	Back
+Arka (bahçe)	Back (garden)
+Arka öğeleri de seç/göster (X-ray)	Also select/show back items (X-ray)
+Asansör	Lift
+Asgari oda genişlikleri %{:.0} oranında esnetildi.	Minimum room widths were relaxed by {:.0}%.
+Asistan	Assistant
+Aynala X	Mirror X
+Aynala Y	Mirror Y
+Aynala Z	Mirror Z
+Aynalandı.	Mirrored.
+Aynı duvarda iki açıklık çakışıyor.	Two openings overlap on the same wall.
+Ayrı	Separate
+Ayrı mutfak	Separate kitchen
+Ayır	Separate
+Ayırmak için boolean sonucu bir cisim seçin.	Select a boolean result object to separate.
+Az koridor	Few corridors
+Aç	Open
+Açı	Angle
+Açık (salonla birleşik) mutfak	Open kitchen (joined to the living room)
+Açık mutfak	Open kitchen
+Açık tema	Light theme
+Açık tema açıldı.	Light theme enabled.
+Açıklık	Opening
+Açıklık ölçüleri en az 30 cm olmalıdır.	Opening dimensions must be at least 30 cm.
+Açıklığı sil	Delete opening
+Açıldı	Opened
+Açıldı: {}	Opened: {}
+Açılma yönünü değiştir	Change opening direction
+Aç…	Open…
+Ağ	Mesh
+Ağ düzenleme	Mesh editing
+Ağı sıklaştırır; sonra köşeleri taşıyarak biçimlendirin	Densifies the mesh; then shape it by moving vertices
+B blok	Block B
+B blok D2 salonu 30 cm büyüt	Enlarge the living room of flat D2 in block B by 30 cm
+B blok · 3 kat	Block B · 3 floors
+B blok:	Block B:
+B-D3 yatak odası 2 yi ikiye böl	Split bedroom 2 of B-D3 in two
+Bahçe cephesi yönü	Garden facade direction
+Bahçe cephesi {k} yönünde	Garden facade faces {k}
+Baklava desen	Diamond pattern
+Balkon	Balcony
+Balkon kapısı	Balcony door
+Banyo	Bathroom
+Banyo seçilmedi; konutlarda en az bir banyo beklenir.	No bathroom selected; at least one bathroom is expected in homes.
+Batı	West
+Bağlantı ayarları	Connection settings
+Başlangıç, bitiş, sonra yayın geçeceği nokta (veya yarıçap yazıp Enter)	Start, end, then a point the arc passes through (or type a radius and press Enter)
+Beklenmeyen	Unexpected
+Beklenmeyen gider	Contingency
+Beklenmeyen giderler	Contingencies
+Beton	Concrete
+Beton (temel, döşeme, kolon, kiriş)	Concrete (foundation, slab, columns, beams)
+Beton / sıva	Concrete / plaster
+Beton zemin kaplaması	Concrete floor finish
+Beşik çatı	Gable roof
+Bilgi	Info
+Bina Girişi	Building Entrance
+Bir cisim ekleyin veya görünümde tıklayarak seçin.	Add an object or click one in the view to select it.
+Bir duvarın üzerine tıklayın · Esc: bitir	Click on a wall · Esc: finish
+Bir katta 1–{MAX_APARTMENTS} daire olabilir.	A floor can have 1–{MAX_APARTMENTS} flats.
+Birim	Unit
+Birim fiyat (TL)	Unit price (TL)
+Birim fiyatlar yalnızca örnek başlangıç değerleridir; güncel piyasa fiyatı değildir. Kendi tekliflerinizle değiştirin.	Unit prices are only sample starting values, not current market prices. Replace them with your own quotes.
+Birleştir	Merge
+Birleştirmek için iki oda adı yazın.	Type two room names to merge.
+Biçim: x;y  |  @dx;dy  |  @boy<açı  |  boy	Format: x;y  |  @dx;dy  |  @length<angle  |  length
+Blok sayısı	Number of blocks
+Blok sayısı mevcut plandan farklı; “Tüm bina” seçeneğiyle üretin.	The number of blocks differs from the current plan; generate with the “Whole building” option.
+Blok ve daireyi de yazın (ör. “B blok D2 …”).	Also type the block and flat (e.g. “Block B D2 …”).
+Bloklar arası	Between blocks
+Bloğu da yazın (ör. “B blok …”).	Also type the block (e.g. “Block B …”).
+Boolean için en az iki cisim seçin.	Select at least two objects for a boolean.
+Boy	Length
+Boy: {}	Length: {}
+Boya	Paint
+Boya (duvar + tavan)	Paint (walls + ceiling)
+Boyandı. Ctrl+Z ile geri alabilirsiniz.	Painted. You can undo with Ctrl+Z.
+Boydan pencere	Floor-to-ceiling window
+Boş kat\nSoldan “Plan oluştur”a basın veya W ile duvar çizin	Empty floor\nPress “Generate plan” on the left or draw walls with W
+Brüt alan	Gross area
+Brüt kapalı alan: {:.1} m²	Gross enclosed area: {:.1} m²
+Bu daireler için uygun yerleşim bulunamadı.{hint}	No suitable layout could be found for these flats.{hint}
+Bu değişiklik soruna yol açıyor: {e}	This change causes a problem: {e}
+Bu dosya bir ev planı projesi değil.	This file is not a house plan project.
+Bu girdilerle geometrik olarak uygun bir yerleşim bulunamadı. Alanı artırın veya oda sayısını azaltın.	No geometrically suitable layout could be found with these inputs. Increase the area or reduce the number of rooms.
+Bu girdilerle yalnızca {} farklı alternatif bulunabildi.	Only {} different alternatives could be found with these inputs.
+Bu görünümü kattaki tüm odalara uygula	Apply this view to all rooms on the floor
+Bu kadar kaydırınca bir duvar yok oluyor.	A wall disappears if moved this far.
+Bu katı kopyalayıp yeni kat ekle	Copy this floor and add a new floor
+Bu katı yeniden döşe	Re-furnish this floor
+Bu kaydırmada bir kapıya yer kalmıyor.	There is no room left for a door after this shift.
+Bu kenarda taşınabilecek düz bir duvar yok.	There is no straight wall to move on this edge.
+Bu kenarı kaydırmak oda alanını istenen yönde değiştirmiyor.	Moving this edge does not change the room area in the requested direction.
+Bu miktarda kaydırma bir odayı yok ediyor.	Shifting by this amount eliminates a room.
+Bu miktarda kaydırma odaların biçimini bozuyor.	Shifting by this amount distorts the room shapes.
+Bu nesneyi kesen başka bir çizgi yok.	There is no other line crossing this object.
+Bulaşık makinesi	Dishwasher
+Buzdolabı	Refrigerator
+Böl	Split
+Bölmek için bir cisim seçin.	Select an object to split.
+CSV dışa aktar…	Export CSV…
+Cam kapı	Glass door
+Cisim boş.	The object is empty.
+Cisim boş; düzenlenemez.	The object is empty; it cannot be edited.
+Cisim düzenlenebilir ağa çevrildi (ölçüler artık köşelerden değiştirilir). Geri almak için Ctrl+Z.	Object converted to an editable mesh (dimensions are now changed through vertices). Ctrl+Z to undo.
+Cisim ekle	Add object
+Cisim eklendi. Taşımak için sürükleyin; ölçüleri sağ panelden değiştirin.	Object added. Drag to move it; change dimensions in the right panel.
+Cisimler ({})	Objects ({})
+Cisimler kesişmiyor; kesişim boş.	The objects do not intersect; the intersection is empty.
+Cismin tabanını çalışma düzlemine indirir	Lowers the object's base onto the work plane
+Ctrl veya Shift ile birden çok seçin.	Select several with Ctrl or Shift.
+D2 salonu 30 cm büyüt	Enlarge the living room of D2 by 30 cm
+DXF (etkin kat)…	DXF (active floor)…
+Daire duvar	Circular wall
+Daire duvar eklendi.	Circular wall added.
+Daire duvarın yarıçapı en az 30 cm olmalıdır.	The radius of a circular wall must be at least 30 cm.
+Daire no	Flat no.
+Daire {unit} için giriş kapısı yerleştirilemedi.	Could not place the entrance door for flat {unit}.
+Daire {unit}: balkon için uygun cephe bulunamadı.	Flat {unit}: no suitable facade for a balcony.
+Daire {} · {} · {:.0} m²	Flat {} · {} · {:.0} m²
+Daire {}: alan en fazla 250 m² olabilir.	Flat {}: area can be at most 250 m².
+Daire {}: yatak odası 1–5 arasında olmalıdır.	Flat {}: bedrooms must be between 1 and 5.
+Daire {}: {} için en az {:.0} m² gerekir; alan buna yükseltildi.	Flat {}: {} needs at least {:.0} m²; the area was raised to that.
+Daireler {k}+1	Flats {k}+1
+Daireyi de yazın (ör. “D2 …”).	Also type the flat (e.g. “D2 …”).
+Denetlenecek bir plan yok; önce plan oluşturun veya oda çizin.	There is no plan to check; generate a plan or draw rooms first.
+Denizlik	Sill
+Denizlik (cm)	Sill (cm)
+Depo	Storage
+Derinlik	Depth
+Derinlik (Y)	Depth (Y)
+Desen boyu	Pattern size
+Devam etmeden önce projeyi kaydetmek ister misiniz?	Do you want to save the project before continuing?
+Değer: {}	Value: {}
+Değişiklik uygulanamadı; plan aynı kaldı.	The change could not be applied; the plan stayed the same.
+Dikdörtgen	Rectangle
+Dikdörtgen için genişlik;yükseklik yazın.	Type width;height for the rectangle.
+Dikdörtgen kenarları en az 10 cm olmalıdır.	Rectangle sides must be at least 10 cm.
+Dikdörtgen, Kare, Çember, Çokgen	Rectangle, Square, Circle, Polygon
+Dizi (çoğaltarak sırala)	Array (duplicate in a row)
+Dizi oluştur	Create array
+Dizi oluşturuldu: {count} adet.	Array created: {count} copies.
+Doku	Texture
+Doku eklendi: {}	Texture added: {}
+Dolaşım verimi	Circulation efficiency
+Donatı	Fixtures
+Dosya	File
+Dosya okunamadı: {e}	File could not be read: {e}
+Dosya yazılamadı: {e}	File could not be written: {e}
+Doğrama	Joinery
+Doğu	East
+Dubleks (2 kat)	Duplex (2 floors)
+Dubleks 3+1, iki banyo, açık mutfak, garaj olmasın, 180 metrekare istiyorum	Duplex 3+1, two bathrooms, open kitchen, no garage, I want 180 square metres
+Duvar	Wall
+Duvar başından	From the wall start
+Duvar bulunamadı.	Wall not found.
+Duvar en az 10 cm olmalıdır.	A wall must be at least 10 cm.
+Duvar kalınlığı	Wall thickness
+Duvar kaplaması	Wall cladding
+Duvar kâğıdı	Wallpaper
+Duvar olarak çiz	Draw as wall
+Duvar rengi ve dokusu	Wall colour and texture
+Duvar seramiği	Wall tiles
+Duvar veya zemine tıklayarak renk ve doku verin	Click a wall or floor to give it a colour and texture
+Duvar yüksekliği	Wall height
+Duvar yüksekliği {:.2} m; kapı/pencere boşlukları duvar alanından düşülmüştür.	Wall height {:.2} m; door/window openings are deducted from the wall area.
+Duvar yüzleri	Wall faces
+Duvar, döşeme, kapı/pencere, mobilya ve çatı ayrı cisimler olur; hepsi düzenlenebilir.	Walls, slabs, doors/windows, furniture and roof become separate objects; all are editable.
+Duvara bağlı olmayan açıklık.	Opening not attached to a wall.
+Duvarı sil	Delete wall
+Duşakabin	Shower cabin
+D{unit} · Balkon	D{unit} · Balcony
+D{u} salonsuz	D{u} has no living room
+Döndür	Rotate
+Döndür 90°	Rotate 90°
+Döndür {a}	Rotate {a}
+Döndür: {:.1}°	Rotate: {:.1}°
+Döndürme	Rotation
+Döşeme kalınlığı	Slab thickness
+Döşeme kalınlığı {:.0} mm, radye temel {:.0} mm, donatı {:.0} kg/m³.	Slab thickness {:.0} mm, raft foundation {:.0} mm, reinforcement {:.0} kg/m³.
+Düz (teras) çatı	Flat (terrace) roof
+Düz boya	Plain paint
+Düz yap	Flatten
+Düzen	Edit
+Düzenleme: köşe/kenar/yüz seçin. Q seç, W taşı, E döndür, R ölçekle; Enter çıkış.	Editing: select vertex/edge/face. Q select, W move, E rotate, R scale; Enter to exit.
+Düzenlemeden çık (Enter)	Exit editing (Enter)
+Düzenlemek için plandan bir nesne seçin.	Select an object from the plan to edit.
+Düzenlemek için tek bir cisim seçin.	Select a single object to edit.
+Düzenlenebilir ağ: {} köşe, {} yüz. Köşe/kenar/yüz düzenlemek için Enter.	Editable mesh: {} vertices, {} faces. Press Enter to edit vertices/edges/faces.
+Dış	Exterior
+Dış (giriş) kapısı	Exterior (entrance) door
+Dış (çelik) kapı	Exterior (steel) door
+Dış cephe rengi ve dokusu	Facade colour and texture
+Dış cephe yalıtım ve kaplama	Facade insulation and cladding
+Dış duvar	Exterior wall
+Dış duvar (25 cm)	Exterior wall (25 cm)
+Dış duvar gazbeton bloğu 60×25×25	Exterior wall aerated concrete block 60×25×25
+Dış görünüm	Exterior view
+Dışa aktar	Export
+Dışa aktarılamadı: {e}	Could not export: {e}
+Dışa aktarıldı: {}	Exported: {}
+Ebeveyn Yatak Odası	Master Bedroom
+Ek kalemler	Additional items
+Ekrana sığdır	Fit to screen
+Eksen	Axis
+Eksenler	Axes
+Elektrik + sıhhi tesisat (götürü, tahmini)	Electrical + plumbing (lump sum, estimated)
+En az bir banyo veya WC gereklidir.	At least one bathroom or WC is required.
+En az iki cisim seçin. “Çıkar” ilk seçilenden diğerlerini çıkarır.	Select at least two objects. “Subtract” removes the others from the first selected.
+En fazla {MAX_BLOCKS} blok yapılabilir.	At most {MAX_BLOCKS} blocks are allowed.
+En fazla {MAX_FLOORS} kat desteklenir.	At most {MAX_FLOORS} floors are supported.
+En × boy (cm)	Width × height (cm)
+Etkin katı ölçü, kapı ve pencereleriyle inceletir	Reviews the active floor with its dimensions, doors and windows
+Ev planı projesi	House plan project
+Ev {n} cisim olarak aktarıldı. Seçip taşıyabilir, Enter ile köşe/kenar/yüz düzenleyebilir, boolean uygulayabilirsiniz.	House imported as {n} objects. You can select and move them, press Enter to edit vertices/edges/faces, or apply booleans.
+Evi de göster	Show the house too
+Evi modele aktar	Import house into the model
+Evye dolabı	Sink cabinet
+Eşit aralıkla dağıtıldı.	Distributed with equal spacing.
+Eşit dağıt	Distribute evenly
+Fare tekeri	Mouse wheel
+Farklı kaydet…	Save as…
+Fire dahil	Incl. waste
+Fire oranı	Waste rate
+Fire oranı %{:.1} (kapı, pencere ve işçiliğe uygulanmaz).	Waste rate {:.1}% (not applied to doors, windows and labour).
+Garaj	Garage
+Garaj için uygun yan cephe bulunamadı.	No suitable side facade for the garage.
+Gardırop	Wardrobe
+Gazbeton blok yüzü 60×25 cm kabul edilmiştir.	An aerated concrete block face of 60×25 cm is assumed.
+Geniş salon	Large living room
+Genişlik	Width
+Genişlik (X)	Width (X)
+Geometrik ve işlevsel kontrollerde sorun bulunmadı.	No problems found in the geometric and functional checks.
+Geri	Back
+Geri al	Undo
+Geri al / Yinele	Undo / Redo
+Geri alınacak işlem yok.	Nothing to undo.
+Geri alındı.	Undone.
+Geri yükle	Restore
+Geçerli bir ölçü yazın.	Enter a valid measurement.
+Geçersiz görüntü boyutu.	Invalid image size.
+Geçersiz proje dosyası: {e}	Invalid project file: {e}
+Girdi hedefi: {:.0} m²	Input target: {:.0} m²
+Girdiler aktarıldı; gözden geçirip “Plan oluştur”a basın.	Inputs transferred; review them and press “Generate plan”.
+Girdilere aktar, ben düzenleyeyim	Transfer to inputs, I will edit
+Giriş kapısı (dış kapı) bulunmuyor.	There is no entrance (exterior) door.
+Giriş kapısı dış duvarda olmalıdır.	The entrance door must be on an exterior wall.
+Giriş kapısı için uygun dış duvar bulunamadı.	No suitable exterior wall found for the entrance door.
+Giriş:	Entrance:
+Gölgeli	Shaded
+Gönder  (Ctrl+Enter)	Send  (Ctrl+Enter)
+Göreli giriş için önce bir başlangıç noktası seçin.	Select a start point first for relative input.
+Görsel kaydedilemedi: {e}	Image could not be saved: {e}
+Görsel uzantısı .png veya .jpg olmalıdır.	Image extension must be .png or .jpg.
+Görseli kaydet…	Save image…
+Görüntü için bellek ayrılamadı.	Could not allocate memory for the image.
+Görünüm	View
+Görünüm kattaki tüm odalara uygulandı.	View applied to all rooms on the floor.
+Görünürlük	Visibility
+Gün ışığı	Daylight
+Gün ışığı / cephe	Daylight / facade
+Güney	South
+Hakkında	About
+Hakkında ve kısayollar	About and shortcuts
+Halka	Ring
+Halka yarıçapı	Ring radius
+Halı	Carpet
+Hangisi	Which one
+Hangisi? {}. {hint}	Which one? {}. {hint}
+Hata	Error
+Hazır	Ready
+Hedef	Target
+Hedef ve gerçekleşen alanlar	Target and actual areas
+Henüz mobilya yok. Mobilya sekmesindeki “Otomatik yerleştir” ile öneri alabilirsiniz.	No furniture yet. Use “Auto place” on the Furniture tab to get a suggestion.
+Hepsini göster	Show all
+Her katta {n} daire	{n} flats per floor
+Hizala (ilk seçilene göre) · Min / Orta / Maks	Align (to first selected) · Min / Mid / Max
+Hizalandı.	Aligned.
+Hobi Odası	Hobby Room
+Hoş geldiniz. Soldaki girdileri belirleyip “Plan oluştur”a basın veya çizim araçlarını kullanın.	Welcome. Set the inputs on the left and press “Generate plan”, or use the drawing tools.
+Izgara	Grid
+Izgara (G)	Grid (G)
+Izgara / Ekrana sığdır	Grid / Fit to screen
+Izgaraya yakala	Snap to grid
+JPG görseli…	JPG image…
+Kaba inşaat işçiliği	Rough construction labour
+Kaba yapı	Rough construction
+Kalem	Pen
+Kalınlık	Thickness
+Kapalıyken döndürme/ölçekleme cismin merkezinden, açıkken kökeninden yapılır	When off, rotation/scaling is about the object's centre; when on, about its origin
+Kapladığı: {} × {} × {}	Occupies: {} × {} × {}
+Kapı	Door
+Kapı genişliği {:.0} cm; en az 70 cm önerilir.	Door width {:.0} cm; at least 70 cm is recommended.
+Kapı ve pencere	Doors and windows
+Kapı ve pencere listesi	Door and window schedule
+Kapılar	Doors
+Kapısız geçiş	Doorless passage
+Kare	Square
+Karo seramik	Ceramic tile
+Kat	Floor
+Kat Holü	Floor Lobby
+Kat alanı	Floor area
+Kat bulunamadı.	Floor not found.
+Kat eklendi (alt katın dış duvarları kopyalandı). Merdiven ve iç duvarları düzenleyin.	Floor added (exterior walls of the floor below were copied). Edit the stairs and interior walls.
+Kat işlemleri	Floor operations
+Kat planı — {}	Floor plan — {}
+Kat planı — {} · {} blok	Floor plan — {} · {} blocks
+Kat sayısı	Number of floors
+Kat sayısı 1–3 arasında olmalıdır.	The number of floors must be between 1 and 3.
+Kat sayısı 1–{MAX_FLOORS} arasında olmalıdır.	The number of floors must be between 1 and {MAX_FLOORS}.
+Kategori	Category
+Katlar ayrı tasarlandığında merdivenlerin üst üste geldiğini kontrol edin.	When floors are designed separately, check that the stairs line up.
+Kattaki daire sayısı	Flats per floor
+Kattaki tüm odaların duvarları veya zeminleri; dışarıda tüm cephe	Walls or floors of all rooms on the floor; the whole facade outside
+Katı boşalt	Empty the floor
+Katı sil	Delete floor
+Kavis (ok yüksekliği)	Arc (rise)
+Kaydedildi: {}	Saved: {}
+Kaydedilemedi: {e}	Could not save: {e}
+Kaydedilmemiş değişiklikler	Unsaved changes
+Kaydet	Save
+Kaydetme	Saving
+Kaydetme iptal edildi.	Saving cancelled.
+Kaydır	Offset
+Kenar işlemleri	Edge operations
+Kenara yay duvar bağlı; bu kenar otomatik taşınamaz.	An arc wall is attached to the edge; this edge cannot be moved automatically.
+Kenarlar	Edges
+Kenarlar ortadan bölündü; yeni köşeler seçili.	Edges were split at the middle; the new vertices are selected.
+Kenarı büz	Collapse edge
+Kes	Cut
+Kesici	Cutter
+Kesilecek duvar veya çizgiye tıklayın.	Click the wall or line to cut.
+Kesit (çatısız)	Section (no roof)
+Kesit yarıçapı	Section radius
+Kesişim	Intersection
+Kesiştir	Intersect
+Kiriş	Beam
+Kitaplık	Bookcase
+Klozet	Toilet
+Kod	Code
+Kolon	Column
+Komodin	Bedside table
+Komutta bu kattaki bir oda adı bulamadım. Odalar: {}.	I could not find a room name from this floor in the command. Rooms: {}.
+Komutu anlayamadım. Örnek: “140 m² ev, 3 yatak odası, 2 banyo, teras” “salonu 1 m büyüt” veya “salona pencere ekle”.	I did not understand the command. Examples: “140 m² house, 3 bedrooms, 2 bathrooms, terrace”, “enlarge the living room by 1 m” or “add a window to the living room”.
+Komutu çözümle  (Ctrl+Enter)	Parse command  (Ctrl+Enter)
+Komşuluk	Adjacency
+Komşuluk ilişkileri	Adjacency relations
+Koni	Cone
+Kontrol	Check
+Kontrol raporunda {errors} hata ve {warnings} uyarı var; Kontrol sekmesinden inceleyin.	The check report has {errors} errors and {warnings} warnings; review them on the Check tab.
+Konum	Position
+Konumlandır	Position
+Kopyala	Copy
+Kopyalandı.	Copied.
+Koridor	Corridor
+Koridor net alanın %{:.0}'i. “koridoru azalt” komutunu deneyin.	The corridor is {:.0}% of the net area. Try the “reduce the corridor” command.
+Koridor net genişliği 100 cm'den az.	The net corridor width is less than 100 cm.
+Koridor/dolaşım alanı en aza indirilecek	Corridor/circulation area will be minimised
+Korkuluk	Railing
+Korkuluk üzerine kapı/pencere yerleştirilemez.	A door/window cannot be placed on a railing.
+Koyu tema	Dark theme
+Koyu tema açıldı.	Dark theme enabled.
+Kullanım sınırına ulaşıldı	Usage limit reached
+Kurtarılabilir çalışma bulundu	Recoverable work found
+Kutu	Box
+Kuzey	North
+Köken etrafında	Around the origin
+Köşe işlemleri	Vertex operations
+Köşe kesilemedi (en az 3 yüze bağlı olmalı).	The vertex could not be chamfered (it must be connected to at least 3 faces).
+Köşe pahı	Vertex chamfer
+Köşeler birleştirildi.	Vertices were merged.
+Köşeleri tıklayın · Enter veya ilk köşe: kapat	Click the vertices · Enter or first vertex: close
+Küre	Sphere
+Kütüphane	Library
+Küvet	Bathtub
+Kırma çatı	Hip roof
+Kısayollar	Shortcuts
+Kısıtların tamamı karşılanamadı: asgari oda genişlikleri %{:.0} oranında esnetildi.	Not all constraints could be met: minimum room widths were relaxed by {:.0}%.
+Lavabo	Washbasin
+Ma	Mo
+Mahremiyet	Privacy
+Maks	Max
+Maliyet	Cost
+Malzeme ve yaklaşık maliyet raporu	Materials and approximate cost report
+Man	Mn
+Menteşe tarafını değiştir	Change hinge side
+Merdiven	Stairs
+Merdiven ekle	Add stairs
+Merkez, sonra yarıçap noktası	Centre, then a radius point
+Merkeze al (X,Y)	Centre (X,Y)
+Merkeze alındı.	Centred.
+Merkezi koridor	Central corridor
+Merkezi tıklayın, sonra yarıçapı tıklayın veya yazıp Enter	Click the centre, then click the radius or type it and press Enter
+Mermer	Marble
+Metraj ve maliyet CSV…	Quantities and cost CSV…
+Mevcut proje: {} kat, etkin kat: {}. Tür: {}.	Current project: {} floors, active floor: {}. Type: {}.
+Miktar	Quantity
+Mobilya	Furniture
+Mobilyalar	Furniture
+Mobilyaları da yerleştir	Also place furniture
+Model veya adres bulunamadı	Model or address not found
+Mozaik	Mosaic
+Mutfak	Kitchen
+Mutfak tezgâhı ve dolap	Kitchen counter and cabinet
+Müstakil ev	Detached house
+Müstakil ev · {scope} · {:.0} m² · {} kat · {} yatak odası · {} banyo · {} WC	Detached house · {scope} · {:.0} m² · {} floors · {} bedrooms · {} bathrooms · {} WC
+Nesne üzeri	On object
+Nesneye yakala	Snap to object
+Nesneyi sil	Delete object
+Net alan	Net area
+Net kapalı alan: {:.1} m²	Net enclosed area: {:.1} m²
+Net miktar	Net quantity
+Noktaları tıklayın · Boyu klavyeden yazıp Enter · Shift: dik çizim · Sağ tık/Esc: bitir	Click the points · Type the length and press Enter · Shift: orthogonal · Right-click/Esc: finish
+Notlar	Notes
+OBJ kaydet…	Save OBJ…
+Ocak / fırın	Hob / oven
+Oda	Room
+Oda alanları tablosu	Room areas table
+Oda bulunamadı.	Room not found.
+Oda etiketleri	Room labels
+Oda oranları	Room proportions
+Oda {counter}	Room {counter}
+Odanın tüm duvarları veya zemini; dışarıda tüm cephe	All walls or the floor of the room; the whole facade outside
+Ollama (bu bilgisayarda)	Ollama (on this computer)
+Ollama'ya ulaşılamadı. Ollama'nın çalıştığından emin olun. ({e})	Could not reach Ollama. Make sure Ollama is running. ({e})
+Oluşturan	Created by
+Oluşturan: {}	Created by: {}
+OpenAI uyumlu	OpenAI compatible
+OpenAI veya aynı arayüzü sunan bir hizmet. Model adını kendiniz yazın.	OpenAI or a service offering the same interface. Type the model name yourself.
+Orta	Medium
+Orta nokta	Midpoint
+Orta tuş sürükle	Middle-button drag
+Ortadan böl	Split in the middle
+Ortak Depo	Shared Storage
+Ortak duvar yay biçiminde; birleştirilemiyor.	The shared wall is an arc; it cannot be merged.
+Ortografik	Orthographic
+Otomatik dış ölçüler	Automatic exterior dimensions
+Otomatik yedek alındı.	Automatic backup made.
+Otomatik yedek geri yüklendi. Kalıcı olması için kaydedin.	Automatic backup restored. Save to keep it.
+Otomatik yerleştir (boş odalar)	Auto place (empty rooms)
+Otomobil	Car
+PDF (tüm katlar + raporlar)…	PDF (all floors + reports)…
+PDF olarak kaydet…	Save as PDF…
+PDF rapor…	PDF report…
+PNG görseli…	PNG image…
+PNG veya JPG dosyasını doku yap	Use a PNG or JPG file as a texture
+PVC pencere (ısıcamlı)	PVC window (double glazed)
+Pah / yuvarlatma (bevel)	Bevel / round-off
+Pah mesafesi	Bevel distance
+Parke	Parquet
+Parçalar ayrıldı.	Parts separated.
+Parçalar çok ince kalıyor; parça sayısını veya boşluğu azaltın.	The parts would be too thin; reduce the number of parts or the gap.
+Parçalara böl	Split into parts
+Pencere	Window
+Pencereler	Windows
+Perspektif	Perspective
+Plan yatayda aynalanacak	The plan will be mirrored horizontally
+Plan yatayda aynalandı.	The plan was mirrored horizontally.
+Plan üretilemedi:\n{}	Could not generate the plan:\n{}
+Planı aynala	Mirror plan
+Planı denetle	Check plan
+Planı denetle: etkin kattaki sorunları ve iyileştirmeleri yaz, uygulanabilir olanları işlem olarak öner.	Check the plan: list the problems and improvements on the active floor and suggest the applicable ones as operations.
+Portmanto	Coat rack
+Proje adı	Project name
+Proje ayarları	Project settings
+Proje bilgileri	Project information
+Proje bilgileri…	Project information…
+Proje daha yeni bir sürümle kaydedilmiş (biçim {version}). Lütfen uygulamayı güncelleyin.	The project was saved with a newer version (format {version}). Please update the application.
+Proje kontrol ve uyarı raporu	Project check and warning report
+Proje okunamadı: {e}	Could not read the project: {e}
+Proje: {}	Project: {}
+Rakam + Enter	Number + Enter
+Rapor	Report
+Renk	Colour
+Resim	Image
+Resim işlenemedi: {e}	Could not process the image: {e}
+Resim okunamadı (PNG veya JPG olmalı): {e}	Could not read the image (must be PNG or JPG): {e}
+Resim yükle…	Upload image…
+Resim: {}	Image: {}
+STL kaydet…	Save STL…
+SVG (etkin kat)…	SVG (active floor)…
+Sadece düz metin	Plain text only
+Saksı bitkisi	Potted plant
+Salon	Living room
+Salon / Mutfak	Living room / Kitchen
+Salon bahçe (arka) cephesine bakacak	The living room will face the garden (back) facade
+Salon cephesi	Living room facade
+Salon kanadı	Living room wing
+Salon kuzeye bakıyor; güney veya batı cephesi daha fazla gün ışığı alır.	The living room faces north; the south or west facade receives more daylight.
+Salon ve mutfak birleşik	Living room and kitchen combined
+Salon {k} cephesine bakacak ({})	The living room will face the {k} facade ({})
+Salon ön cepheye bakacak	The living room will face the front facade
+Salonla birleşik	Open to living room
+Salonu 1 metre büyüt, mutfağa pencere ekle… veya: 5 katlı apartman, her katta 4 daire.	Enlarge the living room by 1 metre, add a window to the kitchen… or: 5-storey apartment building, 4 flats per floor.
+Sandalye	Chair
+Sayfa {} / {total}	Page {} / {total}
+Sağ	Right
+Sağlayıcıda geçici bir sorun var	The provider has a temporary problem
+Sağlayıcıdan beklenen biçimde yanıt gelmedi.	The provider did not respond in the expected format.
+Sehpa	Coffee table
+Seramik	Ceramic
+Seç	Select
+Seç, Kaydır, Duvar, Çizgi	Select, Offset, Wall, Line
+Seçili cismin köşe, kenar ve yüzlerini düzenler	Edits the vertices, edges and faces of the selected object
+Seçili dışındakiler gizlendi (Hepsini göster ile geri gelir).	Everything except the selection is hidden (Show all brings it back).
+Seçili kenarlardan birinin iki ucunu ortada birleştirir	Merges the two ends of one of the selected edges at the middle
+Seçili olmayanları gizler	Hides the unselected
+Seçili: {} · Shift/Ctrl ile ekle · Q aracıyla kutu seçimi	Selected: {} · Shift/Ctrl to add · Box select with the Q tool
+Seçim dönüştürüldü.	Selection transformed.
+Seçim kopyalandı (Ctrl+V ile yapıştırın).	Selection copied (paste with Ctrl+V).
+Seçim silindi.	Selection deleted.
+Seçim taşındı.	Selection moved.
+Seçime odaklan (F)	Focus on selection (F)
+Seçimi dönüştür (sayısal)	Transform selection (numeric)
+Seçimi kaldır	Clear selection
+Seçimi sil	Delete selection
+Seçimi sil (Del)	Delete selection (Del)
+Seçimi taşımak için @dx;dy yazın; çizim için önce bir araç seçin.	Type @dx;dy to move the selection; select a tool first to draw.
+Sil	Delete
+Silgi (varsayılana döndür)	Eraser (back to default)
+Silindir	Cylinder
+Silinecek duvar/çizgi parçasına tıklayın	Click the wall/line segment to delete
+Siz	You
+Sol	Left
+Son oturumdan kaydedilmemiş bir otomatik yedek var.	There is an unsaved automatic backup from the last session.
+Sonucu “3B Model” görünümünde görürsünüz.	You can see the result in the “3D Model” view.
+Sunucu adresi https:// ile başlamalıdır (yalnız bu bilgisayar için http://localhost).	The server address must start with https:// (http://localhost only for this computer).
+Sunucuya ulaşılamadı. İnternet bağlantısını ve adresi denetleyin. ({e})	Could not reach the server. Check the internet connection and the address. ({e})
+Sürgülü kapı	Sliding door
+Sürme pencere	Sliding window
+Sürükle: bak · W A S D / ok tuşları: yürü · Tekerlek: ilerle	Drag: look · W A S D / arrow keys: walk · Wheel: move forward
+Sürükle: döndür · Sağ tuş: kaydır · Tekerlek: yakınlaştır · F: sığdır	Drag: rotate · Right button: pan · Wheel: zoom · F: fit
+Sürükleyerek dönüştürmek için W / E / R tutamaçlarını kullanın.	Use the W / E / R handles to transform by dragging.
+Sürükleyerek tuvali kaydırın	Drag to pan the canvas
+Sürükleyerek veya @dx;dy girişiyle taşıyın; araç çubuğundan döndürün/kopyalayın.	Move by dragging or by entering @dx;dy; rotate/copy from the toolbar.
+Sürüm {APP_VERSION}	Version {APP_VERSION}
+Sırada blok	Next block
+Sıva	Plaster
+Sığdır	Fit
+Sığmadığı için bir {} kaldırıldı.	A {} was removed because it did not fit.
+TAHMİN: Kolon/kiriş çizilmediği için betonarme iskelet miktarı yaklaşık varsayımla hesaplanmıştır; statik projeye dayanmaz.	ESTIMATE: Since no columns/beams were drawn, the reinforced-concrete frame quantity is calculated with an approximate assumption; it is not based on a structural design.
+TV ünitesi	TV unit
+Tavan	Ceiling
+Taş	Stone
+Taşı	Move
+Taşı: {}	Move: {}
+Tek duvar	Single wall
+Tek kanatlı iç kapı	Single-leaf interior door
+Tek kişilik yatak	Single bed
+Tekli koltuk	Armchair
+Teknik Oda	Utility Room
+Tel kafes	Wireframe
+Temel kalınlığı	Foundation thickness
+Teras	Terrace
+Ters çevir	Flip
+Tesisat	Plumbing
+Tesisat birlikteliği	Plumbing adjacency
+Tesisat ve demir miktarları teknik proje olmadan yapılan tahminlerdir.	Plumbing and reinforcement quantities are estimates made without a technical project.
+Toplam alan {MIN_AREA:.0}–{MAX_AREA:.0} m² aralığında olmalıdır.	The total area must be between {MIN_AREA:.0} and {MAX_AREA:.0} m².
+Toplam alan {v:.0} m² artırıldı → {:.0} m²	Total area increased by {v:.0} m² → {:.0} m²
+Toplam alan {v:.0} m² azaltıldı → {:.0} m²	Total area decreased by {v:.0} m² → {:.0} m²
+Toplam kapalı alan	Total enclosed area
+Toplam kapalı alan {v:.0} m²	Total enclosed area {v:.0} m²
+Toplam net alan (kapalı mekânlar): {:.2} m². Brüt kapalı alan: {:.2} m².	Total net area (enclosed spaces): {:.2} m². Gross enclosed area: {:.2} m².
+Tripleks (3 kat)	Triplex (3 floors)
+Tutamakları sürükleyin · Boşta sürükle: döndür · Sağ tuş: kaydır · Tekerlek: yakınlaştır · Izgara yakalama açıkken adımlı hareket	Drag the handles · Drag on empty space: rotate · Right button: pan · Wheel: zoom · Stepped movement when grid snap is on
+Tutamakları sürükleyin · Tıkla: seç · Boşta sürükle: döndür · Sağ tuş: kaydır · Tekerlek: yakınlaştır · Enter: çık	Drag the handles · Click: select · Drag on empty space: rotate · Right button: pan · Wheel: zoom · Enter: exit
+Tutar (TL)	Amount (TL)
+Tuvali kaydır	Pan canvas
+Tuğla	Brick
+Tüm bina	Whole building
+Tüm blokları bu blok gibi yap	Make all blocks like this block
+Tüm daireleri Daire 1 gibi yap	Make all flats like Flat 1
+Tüm kat	Whole floor
+Tüm katlar	All floors
+Tüm katlarda uygula	Apply on all floors
+Tüm oda	Whole room
+Tüm yüzler bölündü.	All faces were split.
+Tüm yüzleri böl	Split all faces
+Tümünü seç	Select all
+Tümünü seç / Kopyala / Yapıştır / Çoğalt	Select all / Copy / Paste / Duplicate
+Tümünü sığdır	Fit all
+Tür	Type
+Türkçe komutla tasarım ve düzenleme. Kural tabanlıdır; internet bağlantısı kullanmaz. Örnek: “salonu 50 cm büyüt”, “mutfağa pencere ekle”, “salonu ikiye böl”.	Design and edit with Turkish commands. Rule-based; uses no internet connection. Example: “salonu 50 cm büyüt”, “mutfağa pencere ekle”, “salonu ikiye böl”.
+Tıkla: seç · Cismi sürükle: taşı · Boşta sürükle: döndür · Sağ tuş: kaydır · Tekerlek: imlece yakınlaştır · F: odaklan	Click: select · Drag object: move · Drag on empty space: rotate · Right button: pan · Wheel: zoom to cursor · F: focus
+Tıkla: seç · Shift: çoklu · Boşta sürükle: kutu seçimi · Sürükle: taşı · R: döndür · Del: sil	Click: select · Shift: multiple · Drag on empty space: box select · Drag: move · R: rotate · Del: delete
+Tıkla: seç · Sürükle: kutu seçimi · Shift: ekle · Alt+sürükle veya orta tuş: döndür · Sağ tuş: kaydır · Tekerlek: yakınlaştır · Enter: çık	Click: select · Drag: box select · Shift: add · Alt+drag or middle button: rotate · Right button: pan · Wheel: zoom · Enter: exit
+Tıklayıp plana yerleştirin veya sürükleyip bırakın.	Click to place on the plan, or drag and drop.
+Uyarı	Warning
+Uygula	Apply
+Uygulamanın kural denetimi bulguları: {}	Findings of the application's rule check: {}
+Uygulanmadı: {problem}	Not applied: {problem}
+Uzaklaştır	Zoom out
+Uzat	Extend
+Uzatma doğrultusunda hedef nesne yok.	There is no target object in the direction of extension.
+Uzatılacak duvar veya çizgiye tıklayın.	Click the wall or line to extend.
+Uzatılacak duvar/çizginin ucuna yakın tıklayın	Click near the end of the wall/line to extend
+Uzatıldı.	Extended.
+Uzunluk girişi için önce bir başlangıç noktası seçin.	Select a start point first for length input.
+Uç nokta	Endpoint
+Varsayılan	Default
+Varsayılan görünüme döndü.	Returned to the default view.
+Varsayımlar	Assumptions
+Vasistas (küçük)	Tilt-top window (small)
+Vazgeç	Cancel
+YAKLAŞIK TOPLAM	APPROXIMATE TOTAL
+Yaklaşık oda alanları (isteğe bağlı)	Approximate room areas (optional)
+Yaklaşık toplam	Approximate total
+Yakınlaştır	Zoom in
+Yalnız bu kat	This floor only
+Yalnız bunu göster	Show only this
+Yalnız girdilere aktar	Only transfer to inputs
+Yalnız tıklanan duvar yüzü; zeminde o oda	Only the clicked wall face; on the floor, that room
+Yalnız {name}	Only {name}
+Yalnızca çizgiler ve duvarlar kesilebilir.	Only lines and walls can be cut.
+Yalnızca çizgiler ve duvarlar uzatılabilir.	Only lines and walls can be extended.
+Yanıt bekleniyor…	Waiting for a response…
+Yanıt okunamadı: {e}	Could not read the response: {e}
+Yapay zekâ	AI
+Yapay zekâ asistanını aç	Open the AI assistant
+Yapay zekâ ayarları kaydedilemedi: {e}	AI settings could not be saved: {e}
+Yapay zekâ yanıtı alındı.	AI response received.
+Yapı elemanları	Building elements
+Yardım	Help
+Yarıçap	Radius
+Yarıçap en az {} olmalıdır.	The radius must be at least {}.
+Yarıçap: {}	Radius: {}
+Yatak Odası	Bedroom
+Yatak Odası {}	Bedroom {}
+Yatak odası	Bedroom
+Yatak odası sayısı 1–8 arasında olmalıdır.	The number of bedrooms must be between 1 and 8.
+Yay duvar	Arc wall
+Yay duvar / Daire duvar	Arc wall / Circular wall
+Yay duvar eklendi.	Arc wall added.
+Yay duvar uzatılamaz; seçip uç noktasını sürükleyin.	An arc wall cannot be extended; select it and drag its endpoint.
+Yay için kirişten uzak bir nokta seçin.	Pick a point away from the chord for the arc.
+Yayı ters çevir	Reverse arc
+Yayıncı	Publisher
+Yayıncı ve oluşturucu: {PUBLISHER}	Publisher and creator: {PUBLISHER}
+Yayıncı: {PUBLISHER}	Publisher: {PUBLISHER}
+Yazdırma önizlemesi	Print preview
+Yazdırma önizlemesi…	Print preview…
+Yazılım: {APP_NAME}	Software: {APP_NAME}
+Yedek alınamadı: {e}	Backup could not be made: {e}
+Yemek	Dining
+Yeni	New
+Yeni / Aç / Kaydet	New / Open / Save
+Yeni Oda	New Room
+Yeni Proje	New Project
+Yeni iç duvar kalınlığı	New interior wall thickness
+Yeni kalem	New pen
+Yeni oda	New room
+Yeni proje	New project
+Yeni proje oluşturuldu.	New project created.
+Yerleştirilemedi: {e}	Could not be placed: {e}
+Yerleştirmek için tıklayın · R: döndür · Esc: bitir	Click to place · R: rotate · Esc: finish
+Yinele	Redo
+Yinelenecek işlem yok.	Nothing to redo.
+Yuvarlat	Round
+Yönü ters çevir	Reverse direction
+Yükseklik	Height
+Yükseltilecek çizim yok. 2B planda Çember veya Çokgen çizin (Dikdörtgen için “Duvar olarak çiz” kapalı olmalı).	No drawing to raise. Draw a Circle or Polygon in the 2D plan (for a Rectangle, “Draw as wall” must be off).
+Yükseltme	Raise
+Yükseltme {}	Raise {}
+Yüz işlemleri	Face operations
+Yüz yönleri ters çevrildi.	Face directions were reversed.
+Yüzey	Surface
+Yüzler bölündü.	Faces were split.
+Yüzler içeri eklendi; şimdi Çıkar ile derinlik verebilirsiniz.	Faces were inset; you can now give depth with Extrude.
+Z (yükseklik)	Z (height)
+Zemin	Floor
+Zemin Kat	Ground Floor
+Zemin kaplaması	Floor finish
+Zemin rengi ve dokusu	Floor colour and texture
+Zemin renkleri	Floor colours
+Zemin seramiği	Floor ceramic
+Zemine oturt	Drop to floor
+Zemine oturtuldu.	Dropped to the floor.
+\n({} öneri uygulamanın desteklemediği türde olduğu için atlandı.)	\n({} suggestions were skipped because they are of a type the application does not support.)
+\nAnlayamadıklarım: {}	\nWhat I did not understand: {}
+\nDaire {}: {}, {:.0} m², {} banyo{}	\nFlat {}: {}, {:.0} m², {} bathrooms{}
+\nEtkin kattaki mekânlar:\n{rooms}	\nSpaces on the active floor:\n{rooms}
+\n{} blok	\n{} blocks
+ollama.com adresinden kurun, bir model indirin ve adını yazın. Anahtar gerekmez, veri bilgisayarınızda kalır.	Install from ollama.com, download a model and type its name. No key is needed; the data stays on your computer.
+{added} nesne yerleştirildi.	{added} objects were placed.
+{block}Daire {unit} · {beds}+1 · {area:.1} m²	{block}Flat {unit} · {beds}+1 · {area:.1} m²
+{errors} hata · {warnings} uyarı	{errors} errors · {warnings} warnings
+{fname} · Duvar {}	{fname} · Wall {}
+{fname} · Döşeme · {label}	{fname} · Slab · {label}
+{i}. Kat	Floor {i}
+{letter} blok: {m}	Block {letter}: {m}
+{merged} kenar büzüldü.	{merged} edges collapsed.
+{message} Uyarı: {problem}	{message} Warning: {problem}
+{name} birleşti: {:.1} m².	{name} merged: {:.1} m².
+{name} birleştirilemedi.	{name} could not be merged.
+{name} bölmek için fazla dar.	{name} is too narrow to split.
+{name} bölünemedi.	{name} could not be split.
+{name} dikdörtgen değil; otomatik bölünemiyor.	{name} is not rectangular; it cannot be split automatically.
+{name} ikiye bölündü.	{name} was split in two.
+{name} iç duvarlar kaydırılarak bu kadar değiştirilemiyor. Yön belirtin (sağ, sol, üst, alt) veya miktarı azaltın.	{name} cannot be changed this much by shifting interior walls. Specify a direction (right, left, top, bottom) or reduce the amount.
+{name} için bu yönde dış duvar yok.	{name} has no exterior wall in this direction.
+{name} komşu değil.	{name} is not adjacent.
+{name} kullanılamayacak kadar daralıyor.	{name} becomes too narrow to use.
+{name} tarafı	{name} side
+{name} yok	No {name}
+{name}: birden çok kapı var; komşu odayı belirtin.	{name}: there are several doors; specify the neighbouring room.
+{name}: duvarda kapı için yer yok.	{name}: there is no room for a door on the wall.
+{name}: dış duvarda boş yer yok.	{name}: there is no free space on the exterior wall.
+{name}: kaldırılacak kapı yok.	{name}: there is no door to remove.
+{name}: kaldırılacak pencere yok.	{name}: there is no window to remove.
+{name}: kapı eklendi.	{name}: door added.
+{name}: kapı için uygun ortak duvar yok.	{name}: there is no suitable shared wall for a door.
+{name}: kapı kaldırıldı.	{name}: door removed.
+{name}: mobilyalar yenilendi.	{name}: furniture refreshed.
+{name}: pencere eklendi.	{name}: window added.
+{name}: {nv} köşe · {ne} kenar · {nf} yüz	{name}: {nv} vertices · {ne} edges · {nf} faces
+{name}: {} pencere kaldırıldı.	{name}: {} windows removed.
+{n} blok	{n} blocks
+{n} daire {area} m²: {dark:?}	{n} flats {area} m²: {dark:?}
+{n} daire {area} m²: {e:?}	{n} flats {area} m²: {e:?}
+{n} daire {area} m²: {errors:?} {:?}	{n} flats {area} m²: {errors:?} {:?}
+{n} değişiklik uygulandı, {f} tanesi uygulanamadı. Ctrl+Z ile geri alabilirsiniz.	{n} changes applied, {f} could not be applied. You can undo with Ctrl+Z.
+{n} değişiklik uygulandı. Ctrl+Z ile geri alabilirsiniz.	{n} changes applied. You can undo with Ctrl+Z.
+{n} köşe kesildi.	{n} vertices chamfered.
+{n} parçaya bölündü.	Split into {n} parts.
+{o} arasındaki 	between {o} 
+{o} ile arasına	between {o} and
+{room} ile {other} birleşsin	Merge {room} with {other}
+{room}: adı “{name}” olsun	{room}: rename to “{name}”
+{room}: bölüp “{name}” ekle	{room}: split and add “{name}”
+{room}: işlevi {} olsun	{room}: make its function {}
+{room}: mobilyaları yeniden yerleştir	{room}: re-place the furniture
+{room}: pencere ekle{}	{room}: add window{}
+{room}: pencereleri kaldır{}	{room}: remove windows{}
+{room}: {} kapı ekle	{room}: add {} doors
+{room}: {}kapıyı kaldır	{room}: remove the {}door
+{title} uygulandı: {} (puan {total:.0}/100). Ctrl+Z ile geri alabilirsiniz.	{title} applied: {} (score {total:.0}/100). You can undo with Ctrl+Z.
+{want} yok: {names:?}	No {want}: {names:?}
+{} alternatif üretildi; en yüksek puanlı uygulandı. Kontrol raporu: {errors} hata, {warnings} uyarı. Diğer seçenekler Plan sekmesinde.	{} alternatives were generated; the highest-scoring one was applied. Check report: {errors} errors, {warnings} warnings. Other options are on the Plan tab.
+{} artık {}.	{} is now {}.
+{} açık ağ	{} open mesh
+{} bir duvar birleşimine denk geliyor.	{} coincides with a wall junction.
+{} blok	{} blocks
+{} blok · 	{} blocks · 
+{} blok ölçüsü okunamadı; “Tüm bina” ile üretin.	The size of {} blocks could not be read; generate with “Whole building”.
+{} bloklu site · {scope}	{} block site · {scope}
+{} boşaltıldı.	{} emptied.
+{} cisim seçili	{} objects selected
+{} cisim silindi.	{} objects deleted
+{} daireleri (net)	{} flats (net)
+{} dar ve uzun ({ratio:.1}:1). Bölme duvarını kaydırın veya başka bir alternatifi seçin.	{} is narrow and long ({ratio:.1}:1). Move the partition wall or choose another alternative.
+{} duvar sınırlarını aşıyor.	{} exceeds the wall limits.
+{} duvarla çakışıyor.	{} overlaps with a wall.
+{} eklendi — uyarı: başka bir nesneyle çakışıyor.	{} added — warning: it overlaps with another object.
+{} eklendi.	{} added.
+{} eklendi. Ölçü ve açılma yönü sağdaki Özellikler'de.	{} added. Size and opening direction are in Properties on the right.
+{} hatalı: {:?}	{} invalid: {:?}
+{} ile {}	{} and {}
+{} ile {} çakışıyor.	{} overlaps with {}.
+{} için istenen mekânlar en az {:.0} m² gerektiriyor; kata düşen alan {:.0} m². Toplam alanı artırın veya oda sayısını azaltın.	The spaces requested for {} need at least {:.0} m²; the area available for the floor is {:.0} m². Increase the total area or reduce the number of rooms.
+{} için kapı yerleştirilemedi.	A door could not be placed for {}.
+{} için uygun cephe bulunamadı.	No suitable facade found for {}.
+{} için yaklaşık {v:.0} m²	About {v:.0} m² for {}
+{} kapı açılma alanında.	{} door is within the swing area.
+{} katlı	{} floors
+{} katlı bina	{}-storey building
+{} kopya	{} copy
+{} kopyalandı: {}. Artık bağımsız düzenlenebilir.	{} copied: {}. It can now be edited independently.
+{} mekânına erişilemiyor (kapı/geçiş yok).	{} cannot be reached (no door/passage).
+{} nesne kopyalandı.	{} objects copied.
+{} nesne seçili.	{} objects selected.
+{} nesne silindi.	{} objects deleted.
+{} parçadan oluşur. Parça ölçülerini değiştirmek için “Ayır”.	Made of {} parts. Use “Separate” to change part dimensions.
+{} penceresiz; doğal ışık almıyor.	{} has no window; it gets no natural light.
+{} seçili	{} selected
+{} uygulandı. “Ayır” ile parçalara dönebilirsiniz.	{} applied. You can go back to parts with “Separate”.
+{} ve altı	{} and below
+{} yüz çıkarıldı.	{} faces extruded.
+{} | {} | Yayıncı ve oluşturan: {PUBLISHER}	{} | {} | Publisher and creator: {PUBLISHER}
+{} · parça {}	{} · part {}
+{} çok küçük: {a:.1} m² (önerilen en az {:.0} m²).	{} is too small: {a:.1} m² (recommended at least {:.0} m²).
+{} üstteki {} kata kopyalandı.	{} copied to {} floors above.
+{}+1: {} yatak odası	{}+1: {} bedrooms
+{}. {} blok · {flats} daire{}	{}. {} blocks · {flats} flats{}
+{}. {} daire · {:.1} × {:.1} m	{}. {} flats · {:.1} × {:.1} m
+{}. {} · {} koridor	{}. {} · {} corridors
+{}: henüz duvar yok.	{}: no walls yet.
+{}: merdiven mekânı yok, kata erişilemiyor.	{}: there is no stair space, the floor cannot be reached.
+{}: merdiven nesnesi yerleştirilmemiş.	{}: no stairs object has been placed.
+{}: yeterince uzun bir duvarın üzerine tıklayın.	{}: click on a sufficiently long wall.
+{}| {unit}   Enter: uygula	{}| {unit}   Enter: apply
+° eğim	° slope
+Çalışma	Study
+Çalışma Odası	Study Room
+Çalışma düzlemi: {}	Work plane: {}
+Çalışma masası	Desk
+Çalışma odası	Study room
+Çamaşır / Teknik	Laundry / Utility
+Çamaşır makinesi	Washing machine
+Çamaşır/teknik	Laundry/utility
+Çamaşır/teknik oda	Laundry/utility room
+Çatı	Roof
+Çatı döşemesi	Roof slab
+Çatı kaplaması ve taşıyıcısı	Roof covering and structure
+Çatı ısı/su yalıtımı	Roof thermal/waterproofing insulation
+Çatı: {} (eğim {:.0}°), saçak payı %12.	Roof: {} (slope {:.0}°), 12% eaves allowance.
+Çember	Circle
+Çevre	Surroundings
+Çevre: {}	Perimeter: {}
+Çevrimdışı komut	Offline command
+Çift açılım pencere	Double-sash window
+Çift kanatlı kapı	Double-leaf door
+Çift kişilik yatak	Double bed
+Çizerken boy veya yarıçap	Length or radius while drawing
+Çizgi	Line
+Çizgi uzaklığı	Line distance
+Çizgili kâğıt	Lined paper
+Çizim değişiklikleri · {}	Drawing changes · {}
+Çizim ölçeği	Drawing scale
+Çizimde yapılacak:\n• {}	To be done in the drawing:\n• {}
+Çizimden cisim oluşturuldu.	An object was created from the drawing.
+Çizimi sil	Delete drawing
+Çokgen	Polygon
+Çokgen çizildi.	Polygon drawn.
+Çoğalt	Duplicate
+Çıkar	Extrude
+Çıkar (Extrude)	Extrude
+Çıkarma mesafesi	Extrusion distance
+Çıkış	Exit
+Ölçek	Scale
+Ölçek +10%	Scale +10%
+Ölçek 1:{scale:.0} ({})	Scale 1:{scale:.0} ({})
+Ölçek ×	Scale ×
+Ölçek −10%	Scale −10%
+Ölçek: ×{f:.2}	Scale: ×{f:.2}
+Ölçekle	Scale
+Ölçü	Dimension
+Ölçü birimi: {}	Unit of measure: {}
+Ölçü, Kes, Uzat	Dimension, Cut, Extend
+Ölçüyü sil	Delete dimension
+Ön	Front
+Ön (giriş)	Front (entrance)
+Ön tasarım — ruhsat projesi değildir	Preliminary design — not a permit project
+Önce bağlantı ayarlarından API anahtarını girin.	First enter the API key in the connection settings.
+Önce bağlantı ayarlarından model adını yazın.	First type the model name in the connection settings.
+Önce bir başlangıç noktası tıklayın.	Click a start point first.
+Önceki aktarım (adı “Ev · ” ile başlayanlar) yenisiyle değişir	The previous import (names starting with “Ev · ”) is replaced by the new one
+Öncelik ağırlıkları	Priority weights
+Öneri artık geçerli değil: kat silinmiş.	The suggestion is no longer valid: the floor was deleted.
+Öneri hazır.	Suggestion ready.
+Önerilen program	Proposed programme
+Öneriler	Suggestions
+Özellikler	Properties
+Üretilecek blok yok.	No blocks to generate.
+Üst	Top
+Üst yarıçap	Top radius
+Üst üste binen iki duvar var.	There are two overlapping walls.
+Üstteki tüm katlara kopyala	Copy to all floors above
+Üçlü koltuk	Three-seat sofa
+İhtiyaç programı	Requirements programme
+İki karşı köşeyi tıklayın	Click two opposite corners
+İki nokta tıklayın	Click two points
+İki ölçü noktası, sonra ölçü çizgisinin yeri	Two measurement points, then the position of the dimension line
+İleri	Forward
+İnce işler işçiliği	Finishing labour
+İnşaat demiri (tahmini)	Reinforcing steel (estimated)
+İstek iptal edildi.	Request cancelled.
+İstek reddedildi	Request rejected
+İstek yarıda kaldı.	Request was interrupted.
+İstenen oda alanlarının toplamı ({requested:.0} m²) kullanılabilir alanı aşıyor.	The total of the requested room areas ({requested:.0} m²) exceeds the usable area.
+İsteğiniz ve etkin katın dökümü (oda adları, ölçüler, kapı, pencere, mobilya) seçtiğiniz sağlayıcıya gönderilir.	Your request and the active floor's breakdown (room names, dimensions, doors, windows, furniture) are sent to the provider you selected.
+İç duvar	Interior wall
+İç duvar (kalınlık yukarıdan)	Interior wall (thickness from above)
+İç duvar gazbeton bloğu 60×25×10	Interior wall aerated concrete block 60×25×10
+İç kapı	Interior door
+İç mekânda yürü	Walk inside
+İçeri ekle (Inset)	Inset
+İçeri ekleme miktarı	Inset amount
+İşlem sonucunda cisim kalmıyor.	No object remains after the operation.
+İşlev	Function
+İşveren	Client
+İşveren: {}	Client: {}
+İşçilik	Labour
+Şap	Screed
+Şu an için ek öneri yok.	No additional suggestions for now.
+“{name}” adlı oda bu katta yok.	There is no room named “{name}” on this floor.
+“{name}” birden çok odaya uyuyor: {}.	“{name}” matches several rooms: {}.
+“{}” etiketi kapalı bir alana denk gelmiyor.	The label “{}” does not fall in an enclosed area.
+• Köşe	• Vertex
+↔ Ölçekle	↔ Scale
+↖ Seç	↖ Select
+▣ Yüz	▣ Face
+⚠ Çizilen brüt alan, proje girdisindeki alanı aşıyor.	⚠ The drawn gross area exceeds the area in the project inputs.
+✎ Ağı düzenle: köşe / kenar / yüz (Enter)	✎ Edit mesh: vertex / edge / face (Enter)
+✎ Düzenle (Enter)	✎ Edit (Enter)
+✏ Boya	✏ Paint
+✔ Geometrik ve işlevsel kontrollerde sorun bulunmadı.	✔ No problems found in the geometric and functional checks.
+✔ Kabul et ve planı oluştur	✔ Accept and generate the plan
+✔ Uygula ve planı oluştur	✔ Apply and generate the plan
+✔ Çizime uygula	✔ Apply to the drawing
+✥ Taşı	✥ Move
+✦  Plan oluştur	✦  Generate plan
+➕ Halka	➕ Ring
+➕ Koni	➕ Cone
+➕ Kutu	➕ Box
+➕ Küre	➕ Sphere
+➕ Silindir	➕ Cylinder
+⟳ Döndür	⟳ Rotate
+⬆ Çizimden yükselt	⬆ Raise from drawing
+／ Kenar	／ Edge
+🏠 Evi 3B modelleme cismine çevir	🏠 Convert house to a 3D modelling object
+Bu rapor yalnızca geometrik ve işlevsel ön kontroldür. Yapısal güvenlik, deprem, yangın, tesisat ve imar mevzuatı uygunluğu doğrulanmamıştır; yetkili uzman incelemesinin yerine geçmez.	This report is only a preliminary geometric and functional check. Structural safety, earthquake, fire, plumbing and zoning compliance have not been verified; it does not replace review by an authorised professional.
+DejaVu Sans yazı tipi kendi lisansıyla dağıtılır (assets/DejaVu-LICENSE.txt).	The DejaVu Sans font is distributed under its own licence (assets/DejaVu-LICENSE.txt).
+• 3 ve üzeri yatak odasında ikinci banyo konforu artırır.	• A second bathroom adds comfort in flats with 3 or more bedrooms.
+{} •	{} •
+{} *	{} *
+x;y · @dx;dy · @boy<açı · boy	x;y · @dx;dy · @length<angle · length
+{}° eğim	{}° slope
+yatay	horizontal
+dikey	vertical
+yatay koridor	horizontal corridor
+dikey koridor	vertical corridor
+tüm bina	whole building
+yalnız etkin kat	active floor only
+{} adet	{} pcs
+KDV	VAT
+Köşe	Vertex
+Kenar	Edge
+Yüz	Face
+Çizimden yükselt	Raise from drawing
+Evi 3B modelleme cismine çevir	Convert house to a 3D modelling object
+Düzenle (Enter)	Edit (Enter)
+Ağı düzenle: köşe / kenar / yüz (Enter)	Edit mesh: vertex / edge / face (Enter)
+Taşıyıcı sistem	Structural system
+Yalnız kolon	Columns only
+Yalnız kiriş	Beams only
+Kolon + kiriş	Columns + beams
+Duvar köşe ve birleşimlerine, uzun duvarlara açıklık aralığında kolon konur.	Columns are placed at wall corners and junctions, and along long walls at the span spacing.
+Duvar eksenleri boyunca, birleşimlerde bölünen kirişler çizilir.	Beams are drawn along wall axes and split at junctions.
+Kolonlar konur ve aralarına duvar boyunca kirişler çizilir.	Columns are placed and beams are drawn between them along the walls.
+Kolon genişliği	Column width
+Kolon derinliği	Column depth
+Kiriş genişliği	Beam width
+Kiriş derinliği	Beam depth
+En büyük açıklık	Maximum span
+Taşıyıcı sistemi oluştur	Generate structural system
+Kolon çiz	Draw column
+Kiriş çiz	Draw beam
+Kaldır	Remove
+Seçili kat(lar)daki tüm kolon ve kirişleri siler	Deletes all columns and beams on the selected floor(s)
+Kolon ve kirişler 2B planda ve 3B modelde görünür; Görünüm menüsünden ayrı ayrı gizlenebilir.	Columns and beams appear in the 2D plan and 3D model; hide them separately from the View menu.
+Taşıyıcı sistem oluşturuldu: {} kolon, {} kiriş.	Structural system created: {} columns, {} beams.
+Önce duvar çizin veya plan oluşturun.	Draw walls or generate a plan first.
+{} kolon/kiriş kaldırıldı.	{} columns/beams removed.
+Kolonlar	Columns
+Kirişler	Beams
+Kolon yerine tıklayın (boyut: Plan sekmesi → Taşıyıcı sistem) · R: döndür · Esc: bitir	Click to place a column (size: Plan tab → Structural system) · R: rotate · Esc: finish
+Kirişin iki ucunu tıklayın (genişlik ve derinlik: Plan sekmesi → Taşıyıcı sistem)	Click both ends of the beam (width and depth: Plan tab → Structural system)
+Kolon eklendi. Ölçüsü sağdaki Özellikler'de değiştirilebilir.	Column added. Change its size in Properties on the right.
+Kiriş en az 30 cm olmalıdır.	A beam must be at least 30 cm.
+Kiriş eklendi. Zincirleme çizmek için sonraki ucu tıklayın; Esc ile bitirin.	Beam added. Click the next end to chain beams; press Esc to finish.
+Araçlar	Tools
+Hizala	Align
+Boolean ve bölme	Boolean and split
+Seç aracı	Select tool
+Taşı aracı	Move tool
+Döndür aracı	Rotate tool
+Ölçekle aracı	Scale tool
+Ağ düzenleme kipine gir / çık	Enter / leave mesh edit mode
+Köken etrafında dönüştür (aç/kapat)	Transform around origin (toggle)
+Kısayol düzenleyiciyi aç	Open shortcut editor
+Kutu ekle	Add box
+Silindir ekle	Add cylinder
+Koni ekle	Add cone
+Küre ekle	Add sphere
+Halka ekle	Add torus
+Evi 3B cismine çevir	Convert house to 3D object
+STL kaydet	Save STL
+OBJ kaydet	Save OBJ
+Kopyala (çoğalt)	Duplicate
+Sil (alternatif)	Delete (alternative)
+X'e göre aynala	Mirror along X
+Y'ye göre aynala	Mirror along Y
+Z'ye göre aynala	Mirror along Z
+Yalnız seçiliyi göster	Isolate selected
+X: en küçüğe hizala	X: align to min
+X: ortaya hizala	X: align to center
+X: en büyüğe hizala	X: align to max
+Y: en küçüğe hizala	Y: align to min
+Y: ortaya hizala	Y: align to center
+Y: en büyüğe hizala	Y: align to max
+Z: en küçüğe hizala	Z: align to min
+Z: ortaya hizala	Z: align to center
+Z: en büyüğe hizala	Z: align to max
+X: eşit dağıt	X: distribute evenly
+Y: eşit dağıt	Y: distribute evenly
+Z: eşit dağıt	Z: distribute evenly
+Ön görünüm	Front view
+Arka görünüm	Back view
+Sağ görünüm	Right view
+Sol görünüm	Left view
+Üst görünüm	Top view
+Alt görünüm	Bottom view
+Ortografik / perspektif	Orthographic / perspective
+Seçime odaklan	Focus on selection
+Gölgeli kip	Shaded mode
+Tel kafes (aç/kapat)	Wireframe (toggle)
+Kenarları göster (aç/kapat)	Show edges (toggle)
+Eksenleri göster (aç/kapat)	Show axes (toggle)
+Evi de göster (aç/kapat)	Show house too (toggle)
+Köşe kipi	Vertex mode
+Kenar kipi	Edge mode
+Yüz kipi	Face mode
+Seçimi ters çevir	Invert selection
+Düzenleme seçimini kaldır	Clear edit selection
+Arka öğeleri de seç (X-ray)	Select hidden elements too (X-ray)
+Yüz: çıkar (Extrude)	Face: extrude
+Yüz: içeri ekle (Inset)	Face: inset
+Yüz: böl	Face: subdivide
+Yüz: yönü ters çevir	Face: flip direction
+Kenar: ortadan böl	Edge: split at middle
+Kenar: büz	Edge: collapse
+Köşe: pah	Vertex: bevel
+Köşe: birleştir	Vertex: merge
+Sayısal taşı	Numeric move
+Sayısal ölçekle	Numeric scale
+Sayısal döndür X	Numeric rotate X
+Sayısal döndür Y	Numeric rotate Y
+Sayısal döndür Z	Numeric rotate Z
+Atama iptal edildi.	Assignment cancelled.
+{} tuşu “{}” komutundan alınıp “{}” komutuna verildi.	Key {} was taken from “{}” and given to “{}”.
+Modelleme kısayolları	Modeling shortcuts
+Ara	Search
+Hepsini varsayılana döndür	Reset all to default
+Bir komutun tuş düğmesine tıklayın, sonra yeni kısayola basın (Esc: iptal). Başka komutta kullanılan tuş otomatik oradan alınır.	Click a command's key button, then press the new shortcut (Esc: cancel). A key used by another command is taken from it automatically.
+Tuşa basın…	Press a key…
+— atanmamış —	— unassigned —
+Temizle	Clear
+Varsayılan tuş “{}” komutundan alındı.	The default key was taken from “{}”.
+Tüm kısayollar varsayılana döndürüldü.	All shortcuts were reset to default.
+“{}” → {}	“{}” → {}
+{} tuşu uygulamada başka bir iş için ayrılmıştır.	The {} key is reserved for another action in the app.
+Tüm 3B Modelleme işlevlerinin kısayollarını görün ve değiştirin	View and change the shortcuts of all 3D Modeling functions
+Cisimleri tıklayarak seçer; Ctrl veya Shift ile birden çok cisim seçilir.	Selects objects by clicking; use Ctrl or Shift to select several.
+Seçili cisimleri görünümde sürükleyerek taşır (ok tutamaçlarıyla eksen kilitlenir).	Moves the selected objects by dragging in the view (arrow handles lock the axis).
+Seçili cisimleri sürükleyerek döndürür.	Rotates the selected objects by dragging.
+Seçili cisimleri sürükleyerek ölçekler.	Scales the selected objects by dragging.
+Seçili cismin köşe, kenar ve yüzlerini düzenlemek için ağ düzenleme kipine girer veya çıkar.	Enters or leaves mesh edit mode to edit the vertices, edges and faces of the selected object.
+Kapalıyken döndürme/ölçekleme cismin merkezinden, açıkken kökeninden yapılır.	When off, rotation/scaling is about the object's center; when on, about its origin.
+Tüm 3B Modelleme kısayollarını görüntüleyip değiştiren pencereyi açar.	Opens the window that shows and changes all 3D Modeling shortcuts.
+Sahneye bir kutu ekler.	Adds a box to the scene.
+Sahneye bir silindir ekler.	Adds a cylinder to the scene.
+Sahneye bir koni ekler.	Adds a cone to the scene.
+Sahneye bir küre ekler.	Adds a sphere to the scene.
+Sahneye bir halka (simit) ekler.	Adds a torus to the scene.
+2B plandaki çember, çokgen veya dikdörtgen çizimlerini verilen yükseklikte cisme çevirir.	Turns circle, polygon or rectangle drawings from the 2D plan into objects of the given height.
+Evi (duvar, döşeme, kapı/pencere, mobilya, çatı) düzenlenebilir cisimlere çevirir; önceki aktarımın yerine geçer.	Converts the house (walls, floors, doors/windows, furniture, roof) into editable objects; replaces the previous import.
+Cisimleri STL dosyası olarak kaydeder.	Saves the objects as an STL file.
+Cisimleri OBJ dosyası olarak kaydeder.	Saves the objects as an OBJ file.
+Seçili cisimlerin bir kopyasını oluşturur.	Creates a copy of the selected objects.
+Seçili cisimleri siler.	Deletes the selected objects.
+Seçili cisimleri siler (ikinci tuş).	Deletes the selected objects (second key).
+Bütün cisimleri seçer.	Selects all objects.
+Seçimi kaldırır.	Clears the selection.
+Seçili cisimleri X eksenine göre aynalar.	Mirrors the selected objects along the X axis.
+Seçili cisimleri Y eksenine göre aynalar.	Mirrors the selected objects along the Y axis.
+Seçili cisimleri Z eksenine göre aynalar.	Mirrors the selected objects along the Z axis.
+Cismin tabanını çalışma düzlemine (zemine) indirir.	Lowers the object's base onto the work plane (ground).
+Cismi X ve Y yönünde çalışma düzleminin merkezine alır.	Moves the object to the center of the work plane in X and Y.
+Seçili olmayan cisimleri gizler.	Hides the objects that are not selected.
+Gizlenen bütün cisimleri tekrar gösterir.	Shows all hidden objects again.
+Seçili cisimleri X yönünde eşit aralıklarla dağıtır (en az 3 cisim).	Distributes the selected objects evenly along X (at least 3 objects).
+Seçili cisimleri Y yönünde eşit aralıklarla dağıtır (en az 3 cisim).	Distributes the selected objects evenly along Y (at least 3 objects).
+Seçili cisimleri Z yönünde eşit aralıklarla dağıtır (en az 3 cisim).	Distributes the selected objects evenly along Z (at least 3 objects).
+Seçili cisimleri tek cisimde birleştirir (en az iki cisim).	Merges the selected objects into one (at least two objects).
+İlk seçilen cisimden diğerlerini çıkarır.	Subtracts the others from the first selected object.
+Cisimlerin yalnız ortak hacmini bırakır.	Keeps only the common volume of the objects.
+Boolean sonucunu yeniden ayrı parçalarına ayırır.	Separates a boolean result back into its parts.
+Seçili cismi seçilen eksende verilen sayıda parçaya böler.	Splits the selected object into the given number of parts along the chosen axis.
+Seçili cismi verilen adet ve adımla çoğaltarak sıralar.	Duplicates the selected object in a row with the given count and step.
+Perspektif kameraya döner.	Switches back to the perspective camera.
+Ön görünüme geçer.	Switches to the front view.
+Arka görünüme geçer.	Switches to the back view.
+Sağ görünüme geçer.	Switches to the right view.
+Sol görünüme geçer.	Switches to the left view.
+Üst görünüme geçer.	Switches to the top view.
+Alt görünüme geçer.	Switches to the bottom view.
+Ortografik (perspektifsiz) ve perspektif kamera arasında geçiş yapar.	Toggles between the orthographic (no perspective) and perspective camera.
+Görünümü yakınlaştırır.	Zooms the view in.
+Görünümü uzaklaştırır.	Zooms the view out.
+Bütün cisimleri görünüme sığdırır.	Fits all objects in the view.
+Kamerayı seçili cisimlere odaklar.	Focuses the camera on the selected objects.
+Gölgeli (dolu) görünüme geçer.	Switches to the shaded (solid) view.
+Tel kafes görünümünü açar/kapatır.	Toggles the wireframe view.
+Cisim kenar çizgilerini gösterir/gizler.	Shows/hides the object edge lines.
+Eksen göstergelerini açar/kapatır.	Toggles the axis indicators.
+Evi cisimlerle birlikte gösterir/gizler.	Shows/hides the house together with the objects.
+Ağ düzenlemede köşe seçimine geçer.	Switches to vertex selection in mesh editing.
+Ağ düzenlemede kenar seçimine geçer.	Switches to edge selection in mesh editing.
+Ağ düzenlemede yüz seçimine geçer.	Switches to face selection in mesh editing.
+Düzenleme seçimini tersine çevirir.	Inverts the edit selection.
+Düzenlemede seçili öğeleri bırakır.	Clears the selected elements in the edit.
+Açıkken arkadaki öğeler de seçilir.	When on, hidden elements behind are selected too.
+Seçili yüzleri dışarı çıkarır.	Extrudes the selected faces outward.
+Seçili yüzlerin içine küçük bir yüz ekler.	Inserts a smaller face inside the selected faces.
+Seçili yüzleri böler.	Subdivides the selected faces.
+Seçili yüzlerin yönünü ters çevirir.	Flips the direction of the selected faces.
+Seçili kenarları ortadan böler.	Splits the selected edges at their middle.
+Seçili kenarları tek köşeye büzer.	Collapses the selected edges to a single vertex.
+Seçili köşelere pah kırar.	Chamfers the selected vertices.
+Seçili köşeleri tek noktada birleştirir.	Merges the selected vertices at one point.
+Cismin bütün yüzlerini böler.	Subdivides all faces of the object.
+Seçili öğeleri sayısal değerle taşır.	Moves the selected elements by a numeric value.
+Seçili öğeleri sayısal değerle ölçekler.	Scales the selected elements by a numeric value.
+Seçili öğeleri X çevresinde sayısal döndürür.	Rotates the selected elements about X by a numeric value.
+Seçili öğeleri Y çevresinde sayısal döndürür.	Rotates the selected elements about Y by a numeric value.
+Seçili öğeleri Z çevresinde sayısal döndürür.	Rotates the selected elements about Z by a numeric value.
+Kısayol:	Shortcut:
+atanmamış	unassigned
+Pah	Chamfer
+Çokgen/dikdörtgenin köşesine tıklayın ya da iki çizgi/duvar tıklayın (korunacak taraflara) · yarıçap üstteki Ölçü kutusunda	Click a corner of a polygon/rectangle, or click two lines/walls (on the sides to keep) · radius is in the box above
+Çokgen/dikdörtgenin köşesine tıklayın ya da iki çizgi/duvar tıklayın (korunacak taraflara) · pah uzaklığı üstteki Ölçü kutusunda	Click a corner of a polygon/rectangle, or click two lines/walls (on the sides to keep) · chamfer distance is in the box above
+İki çizgi/duvarı korunacak taraflarından tıklayın; kesişimde tamamlanır	Click two lines/walls on the sides to keep; they are completed at their intersection
+Pah uzaklığı	Chamfer distance
+Bir çizgi, duvar veya çokgene tıklayın.	Click a line, wall or polygon.
+Köşe aracı iki çizgi veya duvar ister; çokgen köşesi için Yuvarlat/Pah kullanın.	The Corner tool needs two lines or walls; use Fillet/Chamfer for polygon corners.
+Köşe işlendi.	Corner done.
+İkinci çizgi veya duvarı, korunacak tarafından tıklayın.	Click the second line or wall on the side to keep.
+Köşe oluşturuldu.	Corner created.
+Köşeler işlendi.	Corners done.
+Şekil işlemleri	Shape operations
+İlk seçilen şekil asıl şekildir; Çıkar onun üzerinden uygulanır.	The first selected shape is the main shape; Subtract applies to it.
+Seçili şekilleri tek şekilde birleştirir.	Merges the selected shapes into one.
+İlk şekilden diğerlerini çıkarır.	Subtracts the others from the first shape.
+Yalnız ortak alanı bırakır.	Keeps only the common area.
+Parçala	Explode
+Kapat	Close
+Dikdörtgen/çokgeni ayrı çizgilere böler; sonra Kes aracıyla düzenlenebilir.	Breaks a rectangle/polygon into separate lines; then edit with the Trim tool.
+Uç uca gelen çizgileri kapalı bir çokgene çevirir.	Turns end-to-end lines into a closed polygon.
+Köşe ölçüsü	Corner size
+Tüm köşeleri yuvarlat	Round all corners
+Tüm köşelere pah	Chamfer all corners
+Bütün köşelere yarıçaplı yay uygular (ölçü kenara sığmazsa küçülür).	Applies a radius to all corners (the size shrinks if it does not fit the edge).
+Bütün köşelere pah kırar.	Chamfers all corners.
+Kapalı şekil oluşturuldu.	Closed shape created.
+En az iki kapalı şekil (dikdörtgen, çokgen veya çember) seçin.	Select at least two closed shapes (rectangle, polygon or circle).
+Şekil sınırı birleştirilemedi; şekilleri biraz kaydırarak deneyin.	The shape boundary could not be merged; try moving the shapes slightly.
+Sonuçta delik oluşuyor; delikli şekiller desteklenmez.	The result would contain a hole; shapes with holes are not supported.
+Şekiller birbirine değmiyor; birleştirilemez.	The shapes do not touch; they cannot be merged.
+Şekillerin ortak alanı tek parça değil.	The common area is not a single piece.
+Çıkarma sonucu şekil kalmadı.	Nothing is left after subtraction.
+Şekiller kesişmiyor.	The shapes do not intersect.
+Parçalamak için bir dikdörtgen veya çokgen seçin.	Select a rectangle or polygon to explode.
+Kapatmak için uç uca gelen en az üç çizgi seçin.	Select at least three end-to-end lines to close.
+Seçili çizgiler kapalı bir şekil oluşturmuyor.	The selected lines do not form a closed shape.
+Seçili çizgilerin hepsi aynı kapalı şekle ait değil.	Not all selected lines belong to the same closed shape.
+Köşe işlemi için dikdörtgen veya çokgen seçin.	Select a rectangle or polygon for the corner operation.
+Bir köşenin yakınına tıklayın.	Click near a corner.
+Yay duvarlarda köşe işlemi yapılamaz.	Corner operations are not possible on arc walls.
+Yalnızca duvar ve çizgilerde köşe işlemi yapılır.	Corner operations work only on walls and lines.
+İki farklı çizgi seçin.	Select two different lines.
+Çizgiler paralel; köşe oluşturulamaz.	The lines are parallel; a corner cannot be created.
+Tıklanan taraf köşenin dışında kalıyor.	The clicked side is outside the corner.
+Köşe ölçüsü, kenar boyuna göre çok büyük.	The corner size is too large for the edge length.
+Yüz: birleştir	Face: merge
+Yüz: çizgiyle böl (fareyle)	Face: split with a line (mouse)
+Bitişik, aynı düzlemdeki seçili yüzleri tek yüzde birleştirir (Yüz: böl işleminin tersi).	Merges the selected adjacent coplanar faces into one face (the inverse of Face: subdivide).
+Seçili yüzün üzerinde iki nokta tıklayın; yüz bu noktalardan geçen çizgi boyunca ikiye bölünür (köşe ve kenar ortalarına yapışır).	Click two points on the selected face; the face is split in two along the line through them (snaps to vertices and edge midpoints).
+Yüzleri birleştir	Merge faces
+Çizgiyle böl	Split with line
+Birleştirmek için en az iki bitişik yüz seçin.	Select at least two adjacent faces to merge.
+Seçili yüzler kapalı bir yüzey oluşturuyor; birleştirilemez.	The selected faces form a closed surface; they cannot be merged.
+Seçili yüzler yalnızca bir köşede değiyor; kenar boyunca bitişik olmalı.	The selected faces touch only at a vertex; they must be adjacent along an edge.
+Seçili yüzlerin sınırı kapalı bir halka oluşturmuyor.	The boundary of the selected faces does not form a closed ring.
+Seçili yüzler birbirine bitişik değil ya da ortada delik kalıyor.	The selected faces are not adjacent or would leave a hole.
+Seçili yüzler aynı düzlemde değil; birleştirilemez.	The selected faces are not coplanar; they cannot be merged.
+Kesme çizgisinin iki noktası farklı olmalı.	The two points of the cutting line must differ.
+Çizgi yüzün içinden geçmiyor.	The line does not pass through the face.
+Çizgi yüzün bir kenarı boyunca gidiyor; yüzü bölmüyor.	The line runs along an edge of the face; it does not split it.
+Yüzler tek yüzde birleştirildi.	Faces merged into one.
+Yüz bölündü.	Face split.
+Önce Yüz kipinde bölünecek tek bir yüz seçin.	First select a single face to split in Face mode.
+Yüzün üzerinde çizginin ilk noktasını tıklayın (köşe ve kenar ortalarına yapışır). Esc: iptal.	Click the first point of the line on the face (snaps to vertices and edge midpoints). Esc: cancel.
+İkinci noktayı tıklayın; yüz bu iki noktadan geçen çizgi boyunca bölünür.	Click the second point; the face is split along the line through the two points.
+Doğrusal	Linear
+Dairesel / açılı	Circular / angled
+Dönme ekseni	Rotation axis
+her kopya arası	between copies
+Kapalıyken açı toplam süpürmedir (360° tam daire); açıksa her kopya bir öncekinden bu kadar döner.	When off, the angle is the total sweep (360° is a full circle); when on, each copy turns this much from the previous one.
+Merkez: orijin	Center: origin
+Merkez: seçim	Center: selection
+Kopyalar da dönsün	Rotate copies too
+Düz yüzleri sadeleştir	Simplify flat faces
+Aynı düzlemdeki bitişik yüzleri (üçgenlenmiş kapaklar, bölünmüş duvarlar) tek yüzde toplar; yüz sayısını azaltır.	Merges adjacent faces in the same plane (triangulated caps, split walls) into one face; reduces the face count.
+Çember kenar sayısı	Circle edge count
+Çizimden yükseltirken çemberin kaç kenarlı çizileceği; azaltmak yüz sayısını düşürür.	How many edges a circle gets when extruding from the plan; fewer edges means fewer faces.
+Kenar çıkar (Extrude)	Extrude edge
+Köşe çıkar (Extrude)	Extrude vertex
+Yüz malzemesi (renk / doku)	Face material (colour / texture)
+Malzeme vermek için yüz seçin.	Select faces to give them a material.
+Malzeme / doku (tüm cisim)	Material / texture (whole object)
+{} kenar çıkarıldı.	{} edges extruded.
+{} köşe çıkarıldı.	{} vertices extruded.
+Kenar çıkarılamadı (kenar seçin ve mesafe girin).	Cannot extrude (select edges and enter a distance).
+Köşe çıkarılamadı (her yönden yüzle çevrili köşe seçin).	Cannot extrude (select vertices surrounded by faces on all sides).
+{} yüze malzeme verildi.	Material applied to {} faces.
+Yüz malzemesi kaldırıldı.	Face material removed.
+Kenar: çıkar (Extrude)	Edge: extrude
+Köşe: çıkar (Extrude)	Vertex: extrude
+Seçili kenarları komşu yüzlerin normali yönünde çıkarır; araya kanat yüzü eklenir.	Extrudes the selected edges along the neighbouring faces' normal and adds a flap face.
+Seçili köşeyi normal yönünde sivri uca çevirir (negatif mesafe çukur açar).	Turns the selected vertex into a spike along its normal (a negative distance makes a dent).
+Balkon sayısı: {}	Number of balconies: {}
+Parke taşı alanı	Paving stone area
+Araba park yeri	Car parking space
+Kamelya	Gazebo
+Ağaç	Tree
+Havuz	Swimming pool
+Çim alan	Lawn area
+Bahçe bankı	Garden bench
+Dış çevre	Landscape
+Site duvarı	Site wall
+Site duvarı (bahçe)	Site wall (garden)
+Site (bahçe) duvarı, 1,8 m	Site (garden) wall, 1.8 m
+Parke taşı döşemesi	Paving stone surface
+Çim kaplama	Lawn covering
+{} öğe seçili	{} items selected
+Yapıştır	Paste
+Döndür -90°	Rotate -90°
+Çizim araçları	Drawing tools
+Mobilya ve dış çevre	Furniture and landscape
+Otomatik mobilyayı temizle	Clear auto furniture
+Plan işlemleri	Plan operations
+Katı çoğalt	Duplicate floor
+Paneller	Panels
+Metraj ve maliyet	Quantities and cost
+Denetim	Check
+2B plana geç	Switch to 2D plan
+3B modele geç	Switch to 3D model
+3B modellemeye geç	Switch to 3D modeling
+Görünüm kipi	View mode
+Katmanlar	Layers
+3B modelleme cisimleri	3D modeling objects
+Gösterilen katlar	Visible floors
+Çatı türü	Roof type
+Yürümeyi bırak	Stop walking
+✏ Boya (duvar/zemin)	✏ Paint (wall/floor)
+Boya kapsamı	Paint scope
+Kenar: pah (Bevel)	Edge: bevel
+Kenar: döngü kes (Loop Cut)	Edge: loop cut
+Yumuşat (Subdivision Surface)	Smooth (Subdivision Surface)
+Kalınlaştır (Solidify)	Solidify (thickness)
+Seçili kenarları pahlar (Blender: Bevel). Uç köşeler 3 yüze bağlı olmalı.	Bevels the selected edges. End vertices must connect to 3 faces.
+Seçili kenarın geçtiği dörtgen halkayı kesitlerle böler (Blender: Loop Cut).	Splits the quad ring through the selected edge with cuts.
+Cismi Catmull-Clark ile yumuşatır; her basışta bir seviye (Blender: Subdivision Surface).	Smooths the object with Catmull-Clark; one level per press.
+Yüzeye kalınlık verir; açık kenarlar kapatılır (Blender: Solidify).	Gives the surface thickness; open edges are closed.
+Pah genişliği	Bevel width
+Kesit sayısı	Number of cuts
+Kenar pahı (Bevel)	Edge bevel
+Döngü kes (Loop Cut)	Loop cut
+Cisim değiştiricileri	Object modifiers
+Aynala (sınır kutusu yüzüne göre):	Mirror (about bounding-box face):
+Cismin bu eksendeki üst yüzüne göre aynalar ve kaynaştırır.	Mirrors about the object's upper face on this axis and welds.
+Cismin bu eksendeki alt yüzüne göre aynalar ve kaynaştırır.	Mirrors about the object's lower face on this axis and welds.
+Pah kırılamadı: kenarın iki ucu da tam 3 yüze bağlı olmalı ve kenarlar köşe paylaşmamalı.	Could not bevel: both edge ends must connect to exactly 3 faces and edges must not share vertices.
+Döngü kesmek için bir kenar seçin.	Select an edge to loop cut.
+Kenar: döngü kes	Edge: loop cut
+Kenar: pah	Edge: bevel
+{done} kenar pahlandı, {skipped} kenar atlandı.	{done} edges beveled, {skipped} skipped.
+{done} kenar pahlandı.	{done} edges beveled.
+Döngü kesildi ({cuts} kesit); yeni kenarlar seçili.	Loop cut done ({cuts} cuts); the new edges are selected.
+Yumuşatıldı: {} yüz.	Smoothed: {} faces.
+Kalınlık verildi.	Thickness applied.
+Ayna kopyası eklendi.	Mirror copy added.
+Kenar halkası seç (Alt+tık)	Select edge loop (Alt+click)
+Kenar halkası seç	Select edge loop
+Kenar kesiti seç	Select edge ring
+Alt+tık ile de seçilir.	Also selectable with Alt+click.
+Ctrl+Alt+tık ile de seçilir.	Also selectable with Ctrl+Alt+click.
+Köprü kur (Bridge)	Bridge
+Orantılı düzenleme	Proportional editing
+Orantılı düzenleme (O)	Proportional editing (O)
+Taşı/döndür/ölçekle yakındaki köşeleri de yumuşak düşüşle etkiler.	Move/rotate/scale also affects nearby vertices with a smooth falloff.
+Etki yarıçapı	Influence radius
+Spin (döndürerek yüzey)	Spin (revolve surface)
+Döndürerek yüzey (Spin)	Spin (revolve)
+Kenar kesiti (ring) seç	Select edge ring
+Orantılı düzenleme aç/kapat	Toggle proportional editing
+Seçili kenarların halkasını seçer (Alt+tık ile de olur).	Selects the loop of the selected edges (also Alt+click).
+Seçili kenarların kesitini (paralel kenar dizisi) seçer (Ctrl+Alt+tık).	Selects the ring of the selected edges (Ctrl+Alt+click).
+İki yüz grubu veya iki açık kenar halkası arasında köprü kurar (Blender: Bridge Edge Loops).	Bridges two face groups or two open edge loops.
+Seçili yüzleri bir eksen çevresinde döndürerek yüzey oluşturur (Blender: Spin).	Revolves the selected faces around an axis to create surfaces.
+Taşı/döndür/ölçekle işlemlerinde yakındaki köşeleri de yumuşak düşüşle etkiler.	Move/rotate/scale also affects nearby vertices with a smooth falloff.
+{n} kenar seçili.	{n} edges selected.
+Köprü kuruldu.	Bridge created.
+Yüzeyler döndürülerek oluşturuldu.	Surfaces created by spinning.
+Köprü için yüz veya kenar kipine geçin.	Switch to face or edge mode for bridging.
+Döndürmek için en az bir yüz seçin.	Select at least one face to spin.
+Seçili yüzlerin açık bir sınırı yok.	The selected faces have no open boundary.
+Izgara YZ	Grid YZ
+Izgara XZ	Grid XZ
+Izgara XY	Grid XY
+Sol-sağ ızgarası (X eksenine dik düzlem)	Left-right grid (plane perpendicular to X)
+Ön-arka ızgarası (Y eksenine dik düzlem)	Front-back grid (plane perpendicular to Y)
+Üst-alt (zemin) ızgarası (Z eksenine dik düzlem)	Top-bottom (floor) grid (plane perpendicular to Z)
+Boyutlar	Dimensions
+Konum / döndürme / ölçek	Position / rotation / scale
+İşlemler	Actions
+Konumlandır ve hizala	Position and align
+Seçilen öğe işlemleri	Selected element tools
+Boy (uzat/kısalt)	Length (extend/shorten)
+Uç tutamağını sürükleyerek de uzatabilirsiniz; ortadaki tutamak çizgiyi taşır.	You can also extend by dragging an end handle; the middle handle moves the line.
+Köşe tutamağı iki yönde, kenar tutamağı tek yönde genişletir.	A corner handle stretches in two directions, an edge handle in one.
+Köşe tutamağı köşeyi, kenar tutamağı kenarı taşır.	A corner handle moves the corner, an edge handle moves the edge.
+Ölçekle (genişlet / küçült)	Scale (enlarge / shrink)
+Katsayı ×	Factor ×
+Seçili nesneleri seçimin merkezi çevresinde ölçekler.	Scales the selected objects about the selection center.
+Açı ölçüsü	Angle dimension
+Önce açının tepe noktası, sonra iki kolun ucu, en son yayın yeri (kapı vb. açıları için)	First the angle's vertex, then the end of each arm, finally the arc position (for door angles etc.)
+Yay yarıçapı	Arc radius
+Açı: {}°	Angle: {}°
+Priz	Socket outlet
+Anahtar	Light switch
+Tavan armatürü	Ceiling light
+Sigorta panosu	Fuse box
+Musluk / batarya	Tap / mixer
+Su sayacı	Water meter
+Termosifon	Electric water heater
+Su vanası	Water valve
+Split klima (iç ünite)	Split AC (indoor unit)
+Klima dış ünite	AC outdoor unit
+Menfez / difüzör	Vent / diffuser
+Doğalgaz sayacı	Gas meter
+Kombi	Combi boiler
+Petek (radyatör)	Radiator
+Doğalgaz vanası	Gas valve
+Elektrik tesisatı	Electrical
+Su tesisatı	Plumbing
+Klima / havalandırma	HVAC / ventilation
+Doğalgaz tesisatı	Natural gas
+Zeminden yükseklik	Height above floor
+Tesisat elemanı ekle	Add installation element
+Elektrik, su, klima ve doğalgaz elemanı düzenlenebilir cisim olarak eklenir; gerçek yüksekliğinde durur.	Electrical, plumbing, HVAC and gas elements are added as editable objects at their real mounting height.
+Tesisat elemanı oluşturulamadı.	Could not create the installation element.
+{} eklendi. Taşımak için sürükleyin; Enter ile köşe/kenar/yüz düzenleyin.	{} added. Drag to move; press Enter to edit vertices/edges/faces.
+Gerçekçi önizleme	Realistic preview
+Eevee benzeri: güneş gölgesi, ortam tıkanması, gökyüzü yansıması, cam ve filmik ton. Yazılım çizicidir; büyük sahnede yavaşlayabilir.	Eevee-like: sun shadows, ambient occlusion, sky reflections, glass and filmic tone. Software renderer; may slow down on large scenes.
+Güneş yönü	Sun direction
+yükseklik	elevation
+Gölge	Shadow
+Ortam tıkanması	Ambient occlusion
+Yansıma	Reflection
+Pozlama	Exposure

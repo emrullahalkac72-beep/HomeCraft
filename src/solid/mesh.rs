@@ -2,7 +2,6 @@
 
 use super::csg::*;
 use crate::geometry::{pt, signed_area, Pt};
-use crate::renderer_3d::triangulate;
 use std::collections::HashMap;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -226,9 +225,11 @@ pub fn extrude(points: &[Pt], h: f64, bevel: f64, seg: u32, color: [u8; 3]) -> V
     for (ring, up) in [(&loops[0], false), (&loops[loops.len() - 1], true)] {
         let flat: Vec<Pt> = ring.iter().map(|p| pt(p[0], p[1])).collect();
         let z = ring[0][2];
-        for t in triangulate(&flat) {
-            let mut v: Vec<P3> = t.iter().map(|p| [p.x, p.y, z]).collect();
-            if (signed_area(&t) > 0.0) != up {
+        let flat2: Vec<(f64, f64)> = flat.iter().map(|p| (p.x, p.y)).collect();
+        for t in super::edit::ear_clip(&flat2) {
+            let tri = [flat[t[0]], flat[t[1]], flat[t[2]]];
+            let mut v: Vec<P3> = tri.iter().map(|p| [p.x, p.y, z]).collect();
+            if (signed_area(&tri) > 0.0) != up {
                 v.reverse();
             }
             push(&mut out, &v, color);

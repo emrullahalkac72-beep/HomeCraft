@@ -263,6 +263,18 @@ pub fn parse(text: &str, current: &PlanInput) -> Parsed {
                 understood.push(format!("{label}: {}", if no { "yok" } else { "var" }));
             }
         }
+        // Balkon sayısı ("2 balkon", "bir balkon daha").
+        if has(&words, &["balkon"]) && !no {
+            if let Some(n) = count_before(&words, "balkon") {
+                input.balcony_count = (n as u32).clamp(1, 4);
+                input.balcony = true;
+                understood.push(format!("Balkon sayısı: {}", input.balcony_count));
+            } else if is_edit && add && has(&words, &["daha"]) {
+                input.balcony_count = (input.balcony_count + 1).min(4);
+                input.balcony = true;
+                understood.push(format!("Balkon sayısı: {}", input.balcony_count));
+            }
+        }
         // Mutfak tipi.
         if has(&words, &["amerikan", "açık"]) && has(&words, &["mutfa", "mutfağ"]) {
             input.open_kitchen = true;

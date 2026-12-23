@@ -30,6 +30,10 @@ impl Default for Camera2D {
     }
 }
 
+fn ui_shift(c: &CanvasState) -> bool {
+    c.shift_down
+}
+
 enum Drag {
     Pan,
     Move { start: Pt, anchor: Pt, original: Floor },
@@ -37,10 +41,14 @@ enum Drag {
     /// Duvarın ortasından tutup kavis verme.
     Bend { id: u64 },
     Box { start: Pt },
+    /// Çizgi/dikdörtgen/çokgen/çember tutamağı.
+    Shape { id: u64, handle: crate::shapeedit::Handle, original: Floor },
 }
 
 #[derive(Default)]
 pub struct CanvasState {
+    /// Köşe araçlarında ilk tıklanan nesne ve tıklama noktası.
+    pub pending: Option<(Item, Pt)>,
     /// Yakalanmış imleç konumu (dünya).
     pub cursor: Pt,
     pub snap: SnapKind2,
@@ -52,6 +60,8 @@ pub struct CanvasState {
     pub clipboard: Vec<Item>,
     drag: Option<Drag>,
     rect: Option<Rect>,
+    shift_down: bool,
+    pub scale_factor: f64,
 }
 
 /// `Default` uygulayabilmek için ince sarmalayıcı.
@@ -70,6 +80,7 @@ impl SnapKind2 {
 
 impl CanvasState {
     pub fn reset(&mut self) {
+        self.pending = None;
         self.points.clear();
         self.typed.clear();
         self.drag = None;
@@ -385,6 +396,47 @@ impl EvApp {
     }
 
     /// Etkin çizim aracına bir nokta verir (fare tıklaması veya koordinat girişi).
+    /// Yuvarlat / Pah / Köşe araçlarının tıklaması.
+    fn click_corner(&mut self, p: Pt, tol: f64) {
+        use crate::shapeops::{self, Corner};
+        let size = self.project.settings.corner_size;
+        let mode = match self.tool {
+            Tool::Fillet => Corner::Fillet(size),
+            Tool::Chamfer => Corner::Chamfer(size),
+            _ => Corner::Sharp,
+        };
+        let Some(item) = edit::hit_test(self.current(), p, tol) else {
+            self.status = "Bir çizgi, duvar veya çokgene tıklayın.".into();
+            return;
+        };
+        // Çokgen/dikdörtgen: köşeye tıklanır.
+        if let Item::Shape(id) = item {
+            let poly = self.current().shapes.iter().any(|s| s.id == id && s.kind == crate::project::ShapeKind::Polygon);
+            if poly {
+                if mode == Corner::Sharp {
+                    self.status = "Köşe aracı iki çizgi veya duvar ister; çokgen köşesi için Yuvarlat/Pah kullanın.".into();
+                    return;
+                }
+                let mut result = Ok(());
+                self.edit_geometry(|f, _| result = shapeops::polygon_corner(f, id, Some(p), tol * 3.0, mode));
+                self.status = result.map_or_else(|e| e, |()| "Köşe işlendi.".into());
+                self.canvas.pending = None;
+                return;
+            }
+        }
+        match self.canvas.pending.take() {
+            None => {
+                self.canvas.pending = Some((item, p));
+                self.status = "İkinci çizgi veya duvarı, korunacak tarafından tıklayın.".into();
+            }
+            Some(first) => {
+                let mut result = Ok(());
+                self.edit_geometry(|f, id| result = shapeops::corner(f, first, (item, p), mode, id));
+                self.status = result.map_or_else(|e| e, |()| "Köşe oluşturuldu.".into());
+            }
+        }
+    }
+
     pub fn click_point(&mut self, p: Pt, close_tol: f64) {
         match self.tool {
             Tool::Wall => {
@@ -462,8 +514,24 @@ impl EvApp {
                     let (a, b) = (self.canvas.points[0], self.canvas.points[1]);
                     let offset = (p - a).dot((b - a).norm().perp());
                     let id = self.project.new_id();
-                    self.current_mut().dims.push(Dimension { id, a, b, offset });
+                    self.current_mut().dims.push(Dimension { id, a, b, offset, c: None });
                     self.canvas.points.clear();
+                    self.commit();
+                }
+            }
+            Tool::Angle => {
+                let n = self.canvas.points.len();
+                if n < 3 {
+                    if self.canvas.points.last().is_none_or(|l| l.dist(p) > 10.0) {
+                        self.canvas.points.push(p);
+                    }
+                } else {
+                    let (c, a, b) = (self.canvas.points[0], self.canvas.points[1], self.canvas.points[2]);
+                    let id = self.project.new_id();
+                    let offset = c.dist(p).max(150.0);
+                    self.current_mut().dims.push(Dimension { id, a, b, offset, c: Some(c) });
+                    self.canvas.points.clear();
+                    self.status = format!("Açı: {}°", crate::export::fmt_deg(drawing::angle_between(c, a, b)));
                     self.commit();
                 }
             }
@@ -475,6 +543,7 @@ impl EvApp {
                 }
                 None => self.status = "Kesilecek duvar veya çizgiye tıklayın.".into(),
             },
+            Tool::Fillet | Tool::Chamfer | Tool::Corner => self.click_corner(p, close_tol),
             Tool::Extend => match edit::hit_test(self.current(), p, close_tol) {
                 Some(item) => {
                     let mut result = Ok(());
@@ -504,13 +573,40 @@ impl EvApp {
             }
             Tool::Furniture(kind) => {
                 let id = self.project.new_id();
-                let f = Furniture::new(id, kind, p, self.canvas.ghost_rot);
+                let (p, rot) = crate::mep::wall_snap(self.current(), kind, p).unwrap_or((p, self.canvas.ghost_rot));
+                let f = Furniture::new(id, kind, p, rot);
                 let clash = kind.solid() && self.current().furniture.iter().any(|g| g.kind.solid() && convex_overlap(&f.corners(), &g.corners(), 30.0));
                 self.current_mut().furniture.push(f);
                 self.selection = vec![Item::Furniture(id)];
                 self.commit();
                 self.status = if clash { format!("{} eklendi — uyarı: başka bir nesneyle çakışıyor.", kind.label()) } else { format!("{} eklendi.", kind.label()) };
             }
+            Tool::Column => {
+                let id = self.project.new_id();
+                let h = self.project.settings.wall_height;
+                let f = crate::structure::make_column(id, p, self.canvas.ghost_rot, &self.project.structure, h);
+                self.current_mut().furniture.push(f);
+                self.selection = vec![Item::Furniture(id)];
+                self.commit();
+                self.status = "Kolon eklendi. Ölçüsü sağdaki Özellikler'de değiştirilebilir.".into();
+            }
+            Tool::Beam => match self.canvas.points.pop() {
+                None => self.canvas.points.push(p),
+                Some(a) => {
+                    if a.dist(p) < 300.0 {
+                        self.canvas.points.push(a);
+                        self.status = "Kiriş en az 30 cm olmalıdır.".into();
+                        return;
+                    }
+                    let id = self.project.new_id();
+                    let f = crate::structure::make_beam(id, a, p, &self.project.structure);
+                    self.current_mut().furniture.push(f);
+                    self.selection = vec![Item::Furniture(id)];
+                    self.commit();
+                    self.status = "Kiriş eklendi. Zincirleme çizmek için sonraki ucu tıklayın; Esc ile bitirin.".into();
+                    self.canvas.points.push(p);
+                }
+            },
             Tool::Select | Tool::Pan => {}
         }
     }
@@ -566,6 +662,15 @@ impl EvApp {
             if self.current().wall(id).is_some_and(|w| w.point_at(w.length() / 2.0).dist(raw) <= tol * 1.5) {
                 self.canvas.drag = Some(Drag::Bend { id });
                 return;
+            }
+        }
+        // Tek şekil seçiliyse köşe / kenar / yarıçap tutamakları.
+        if let [Item::Shape(id)] = self.selection[..] {
+            if let Some(s) = self.current().shapes.iter().find(|s| s.id == id) {
+                if let Some((h, _)) = crate::shapeedit::handles(s).into_iter().find(|(_, p)| p.dist(raw) <= tol * 1.5) {
+                    self.canvas.drag = Some(Drag::Shape { id, handle: h, original: self.current().clone() });
+                    return;
+                }
             }
         }
         match edit::hit_test(self.current(), raw, tol) {
@@ -625,6 +730,25 @@ impl EvApp {
                 }
                 self.keep_openings_after(&before);
             }
+            Some(Drag::Shape { id, handle, original }) => {
+                let (id, handle) = (*id, *handle);
+                let Some(orig_shape) = original.shapes.iter().find(|s| s.id == id).cloned() else { return };
+                let (mut target, snap) = edit::snap(original, raw, &self.project.settings, tol, &[Item::Shape(id)]);
+                self.canvas.snap = SnapKind2(snap);
+                // Shift: çizgi uçlarında yatay/dikey kısıt.
+                if ui_shift(&self.canvas) {
+                    if let (crate::project::ShapeKind::Line, crate::shapeedit::Handle::Vertex(i)) = (orig_shape.kind, handle) {
+                        let other = orig_shape.points[1 - i];
+                        target = if (target.x - other.x).abs() > (target.y - other.y).abs() { pt(target.x, other.y) } else { pt(other.x, target.y) };
+                    }
+                }
+                let new_shape = crate::shapeedit::drag(&orig_shape, handle, target);
+                let mut fl = original.clone();
+                if let Some(s) = fl.shapes.iter_mut().find(|s| s.id == id) {
+                    *s = new_shape;
+                }
+                *self.current_mut() = fl;
+            }
             Some(Drag::Box { .. }) | None => {}
         }
     }
@@ -651,6 +775,9 @@ impl EvApp {
             Some(Drag::Move { original, .. } | Drag::Endpoint { original, .. }) => {
                 let floor = self.floor;
                 edit::sync_rooms(&mut self.project, floor, &original);
+                self.commit();
+            }
+            Some(Drag::Shape { .. }) => {
                 self.commit();
             }
             Some(Drag::Box { start }) => {
@@ -718,6 +845,10 @@ impl EvApp {
                 self.camera.center = self.camera.center + (before - after);
             }
         }
+        // Dokunmatik: iki parmakla kaydırma (yakınlaştırma yukarıda `zoom_delta` ile).
+        if let Some(t) = ui.input(|i| i.multi_touch()) {
+            self.camera.center = self.camera.center - pt(t.translation_delta.x as f64, t.translation_delta.y as f64) * (1.0 / self.camera.zoom);
+        }
         if response.dragged_by(PointerButton::Middle) || (response.dragged_by(PointerButton::Secondary) && !self.canvas.dragging()) {
             let d = response.drag_delta();
             self.camera.center = self.camera.center - pt(d.x as f64, d.y as f64) * (1.0 / self.camera.zoom);
@@ -729,7 +860,7 @@ impl EvApp {
         let mut raw = self.canvas.cursor;
         if let Some(p) = pointer {
             raw = view.world(p);
-            let drawing_tool = !matches!(self.tool, Tool::Select | Tool::Pan | Tool::Trim | Tool::Extend | Tool::Opening(_));
+            let drawing_tool = !matches!(self.tool, Tool::Select | Tool::Pan | Tool::Trim | Tool::Extend | Tool::Fillet | Tool::Chamfer | Tool::Corner | Tool::Opening(_));
             if drawing_tool {
                 let (q, k) = edit::snap(self.current(), raw, &self.project.settings, tol, &[]);
                 self.canvas.cursor = self.ortho(q, shift);
@@ -745,6 +876,7 @@ impl EvApp {
             let origin = ui.input(|i| i.pointer.press_origin()).map_or(raw, |p| view.world(p));
             self.start_drag(origin, tol, shift);
         }
+        self.canvas.shift_down = shift;
         if response.dragged_by(PointerButton::Primary) {
             self.update_drag(raw, tol, response.drag_delta());
         }
@@ -755,13 +887,20 @@ impl EvApp {
             match self.tool {
                 Tool::Select => self.click_select(raw, tol, shift),
                 Tool::Pan => {}
-                Tool::Trim | Tool::Extend | Tool::Opening(_) => self.click_point(raw, tol),
+                Tool::Trim | Tool::Extend | Tool::Fillet | Tool::Chamfer | Tool::Corner | Tool::Opening(_) => self.click_point(raw, tol),
                 _ if !self.canvas.typed.is_empty() && self.accepts_size() => self.submit_typed(),
                 _ => self.click_point(cursor, tol),
             }
         }
         if response.double_clicked() && self.tool == Tool::Polygon {
             self.finish_polygon();
+        }
+        // Sağ tık menüsü (çizim sürerken sağ tık çizimi bitirir/iptal eder).
+        if !self.canvas.busy() {
+            if response.secondary_clicked() {
+                self.context_select(edit::hit_test(self.current(), raw, tol));
+            }
+            response.context_menu(|ui| self.plan_context_menu(ui));
         }
         if response.secondary_clicked() {
             if self.tool == Tool::Polygon {
@@ -786,12 +925,15 @@ impl EvApp {
         }
         let opt = DrawOptions {
             furniture: self.layers.furniture,
+            columns: self.layers.columns,
+            beams: self.layers.beams,
             labels: self.layers.labels,
             room_fill: self.layers.room_fill,
             auto_dims: self.layers.dims,
             user_dims: true,
             opening_codes: false,
             unit: self.unit(),
+            scale: None,
         };
         // Alt katın silueti.
         if self.floor > 0 {
@@ -847,6 +989,33 @@ impl EvApp {
                         2 => outline(&pts, false, Stroke::new(4.0_f32, SELECT)),
                         _ => outline(&pts, true, stroke),
                     }
+                    if let (Item::Shape(id), [_]) = (*item, &self.selection[..]) {
+                        if let Some(s) = floor.shapes.iter().find(|s| s.id == id) {
+                            let white = theme_color([255, 255, 255], view.dark);
+                            for (h, p) in crate::shapeedit::handles(s) {
+                                let c = view.screen(p);
+                                match h {
+                                    crate::shapeedit::Handle::Edge(_) => {
+                                        let d = vec![c + egui::vec2(0.0, -6.0), c + egui::vec2(6.0, 0.0), c + egui::vec2(0.0, 6.0), c + egui::vec2(-6.0, 0.0)];
+                                        painter.add(EShape::convex_polygon(d, white, stroke));
+                                    }
+                                    _ => {
+                                        painter.rect(Rect::from_center_size(c, egui::vec2(10.0, 10.0)), 1.0, white, stroke, egui::StrokeKind::Inside);
+                                    }
+                                }
+                            }
+                            let unit = self.unit();
+                            let (label, at) = match s.kind {
+                                crate::project::ShapeKind::Line => (unit.format(s.points[0].dist(s.points[1])), s.points[0].lerp(s.points[1], 0.5)),
+                                crate::project::ShapeKind::Circle => (format!("R {}", unit.format(s.points[0].dist(s.points[1]))), s.points[0]),
+                                crate::project::ShapeKind::Polygon => match crate::shapeedit::rect_size(s) {
+                                    Some((w, h)) => (format!("{} × {}", unit.format(w), unit.format(h)), crate::geometry::centroid(&s.points)),
+                                    None => (format!("{:.2} m²", crate::geometry::area(&s.points) / 1e6), crate::geometry::centroid(&s.points)),
+                                },
+                            };
+                            painter.text(view.screen(at) - egui::vec2(0.0, 16.0), egui::Align2::CENTER_CENTER, label, FontId::proportional(13.0), SELECT);
+                        }
+                    }
                 }
             }
         }
@@ -897,16 +1066,34 @@ impl EvApp {
                 Tool::Circle => {
                     painter.circle_stroke(view.screen(last), (last.dist(cursor) * view.cam.zoom) as f32, preview);
                 }
+                Tool::Beam => {
+                    if last.dist(cursor) > 1.0 {
+                        let f = crate::structure::make_beam(0, last, cursor, &self.project.structure);
+                        outline(&f.corners().to_vec(), true, preview);
+                        painter.text(view.screen(last.lerp(cursor, 0.5)) - egui::vec2(0.0, 14.0), egui::Align2::CENTER_CENTER, self.unit().format(last.dist(cursor)), FontId::proportional(13.0), preview.color);
+                    }
+                }
                 Tool::Polygon => {
                     let mut all = pts.clone();
                     all.push(cursor);
                     outline(&all, false, preview);
                 }
+                Tool::Angle => {
+                    if pts.len() == 3 {
+                        let mut prims = Vec::new();
+                        drawing::angle_dimension(pts[0], pts[1], pts[2], pts[0].dist(cursor).max(150.0), None, &mut prims);
+                        paint_prims(painter, view, &prims);
+                    } else if pts.len() >= 2 {
+                        outline(&[pts[1], pts[0], cursor], false, preview);
+                    } else {
+                        outline(&[last, cursor], false, preview);
+                    }
+                }
                 Tool::Dimension => {
                     if pts.len() == 2 {
                         let offset = (cursor - pts[0]).dot((pts[1] - pts[0]).norm().perp());
                         let mut prims = Vec::new();
-                        drawing::dimension(pts[0], pts[1], offset, self.unit(), &mut prims);
+                        drawing::dimension(pts[0], pts[1], offset, self.unit(), None, &mut prims);
                         paint_prims(painter, view, &prims);
                     } else {
                         outline(&[last, cursor], false, preview);
@@ -940,7 +1127,8 @@ impl EvApp {
         if hovered {
             match tool {
                 Tool::Furniture(kind) => {
-                    let f = Furniture::new(0, kind, cursor, self.canvas.ghost_rot);
+                    let (at, rot) = crate::mep::wall_snap(self.current(), kind, cursor).unwrap_or((cursor, self.canvas.ghost_rot));
+                    let f = Furniture::new(0, kind, at, rot);
                     for g in f.glyphs() {
                         match g {
                             Glyph::Poly(p, _) => outline(&p.into_iter().map(|p| f.world(p)).collect::<Vec<_>>(), true, preview),
@@ -950,6 +1138,13 @@ impl EvApp {
                             }
                         }
                     }
+                }
+                Tool::Column => {
+                    let s = &self.project.structure;
+                    let f = crate::structure::make_column(0, cursor, self.canvas.ghost_rot, s, 0.0);
+                    outline(&f.corners().to_vec(), true, preview);
+                    outline(&[f.corners()[0], f.corners()[2]], false, preview);
+                    outline(&[f.corners()[1], f.corners()[3]], false, preview);
                 }
                 Tool::Opening(kind) => {
                     let width = kind.defaults().0;

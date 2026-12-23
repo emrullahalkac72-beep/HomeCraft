@@ -118,7 +118,7 @@ fn shape_hit(s: &Shape, p: Pt, tol: f64) -> bool {
 }
 
 fn dim_line(floor: &Floor, id: u64) -> Option<(Pt, Pt)> {
-    floor.dims.iter().find(|d| d.id == id).map(|d| {
+    floor.dims.iter().find(|d| d.id == id && d.c.is_none()).map(|d| {
         let n = (d.b - d.a).norm().perp() * d.offset;
         (d.a + n, d.b + n)
     })
@@ -135,6 +135,16 @@ pub fn hit_test(floor: &Floor, p: Pt, tol: f64) -> Option<Item> {
         }
     }
     for d in &floor.dims {
+        if let Some(c) = d.c {
+            let r = d.offset;
+            let (u, v) = ((d.a - c).norm(), (d.b - c).norm());
+            let w = (p - c).norm();
+            let in_sweep = u.cross(w) * u.cross(v) >= 0.0 && v.cross(w) * v.cross(u) >= 0.0;
+            if (p.dist(c) - r).abs() <= tol && in_sweep || dist_to_segment(p, c, c + u * r) <= tol || dist_to_segment(p, c, c + v * r) <= tol {
+                return Some(Item::Dim(d.id));
+            }
+            continue;
+        }
         if let Some((a, b)) = dim_line(floor, d.id) {
             if dist_to_segment(p, a, b) <= tol {
                 return Some(Item::Dim(d.id));
@@ -229,7 +239,7 @@ pub fn selection_center(floor: &Floor, items: &[Item]) -> Pt {
 }
 
 /// Duvar boyu değiştiyse açıklıkların dünya konumunu korur.
-fn keep_openings(before: &[Wall], floor: &mut Floor) {
+pub(crate) fn keep_openings(before: &[Wall], floor: &mut Floor) {
     let walls = floor.walls.clone();
     for o in &mut floor.openings {
         let (Some(old), Some(new)) = (before.iter().find(|w| w.id == o.wall), walls.iter().find(|w| w.id == o.wall)) else { continue };
@@ -308,6 +318,7 @@ pub fn translate(floor: &mut Floor, items: &[Item], delta: Pt, next_id: &mut dyn
                 if let Some(d) = floor.dims.iter_mut().find(|d| d.id == id) {
                     d.a = d.a + delta;
                     d.b = d.b + delta;
+                    d.c = d.c.map(|c| c + delta);
                 }
             }
             Item::Wall(_) | Item::Room(_) => {}
@@ -329,7 +340,7 @@ pub fn nearest_wall_offset(floor: &Floor, p: Pt, width: f64, max_dist: f64) -> O
     floor
         .walls
         .iter()
-        .filter(|w| w.kind != crate::walls::WallKind::Railing && w.length() >= width)
+        .filter(|w| w.kind != crate::walls::WallKind::Railing && w.kind != crate::walls::WallKind::Garden && w.length() >= width)
         .map(|w| (w.project(p).1, w))
         .filter(|(d, _)| *d <= max_dist)
         .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -365,6 +376,7 @@ pub fn rotate(floor: &mut Floor, items: &[Item], center: Pt, deg: f64) {
                 if let Some(d) = floor.dims.iter_mut().find(|d| d.id == id) {
                     d.a = r(d.a);
                     d.b = r(d.b);
+                    d.c = d.c.map(&r);
                 }
             }
             Item::Opening(_) | Item::Room(_) => {}
@@ -423,6 +435,7 @@ pub fn duplicate(floor: &mut Floor, items: &[Item], delta: Pt, next_id: &mut dyn
                     d.id = next_id();
                     d.a = d.a + delta;
                     d.b = d.b + delta;
+                    d.c = d.c.map(|c| c + delta);
                     out.push(Item::Dim(d.id));
                     floor.dims.push(d);
                 }
@@ -689,7 +702,10 @@ pub fn mirror_floor(floor: &mut Floor, axis: f64) {
     for d in &mut floor.dims {
         d.a = m(d.a);
         d.b = m(d.b);
-        d.offset = -d.offset;
+        d.c = d.c.map(&m);
+        if d.c.is_none() {
+            d.offset = -d.offset;
+        }
     }
 }
 

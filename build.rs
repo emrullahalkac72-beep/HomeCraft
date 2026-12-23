@@ -24,8 +24,8 @@ BEGIN
     BLOCK "041F04B0"
     BEGIN
       VALUE "CompanyName", "Emrullah ALKAÇ"
-      VALUE "FileDescription", "Ev Planı Tasarımcısı"
-      VALUE "ProductName", "Ev Planı Tasarımcısı"
+      VALUE "FileDescription", "HomeCraft"
+      VALUE "ProductName", "HomeCraft"
       VALUE "LegalCopyright", "Emrullah ALKAÇ"
       VALUE "FileVersion", "{ver}"
       VALUE "ProductVersion", "{ver}"

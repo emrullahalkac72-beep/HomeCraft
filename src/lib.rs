@@ -1,6 +1,8 @@
-//! Ev Planı Tasarımcısı — Yayıncı / Oluşturucu: Emrullah ALKAÇ
+//! HomeCraft — Yayıncı / Oluşturucu: Emrullah ALKAÇ
 
 pub mod constraints;
+pub mod mep;
+pub mod preview;
 pub mod ai;
 pub mod assistant;
 pub mod cost;
@@ -9,10 +11,15 @@ pub mod edit;
 pub mod export;
 pub mod finish;
 pub mod furniture;
+pub mod shapeedit;
+pub mod shapeops;
+pub mod structure;
 pub mod geometry;
+pub mod i18n;
 pub mod materials;
 pub mod ops;
 pub mod planner;
+pub mod platform;
 pub mod project;
 pub mod renderer_3d;
 pub mod solid;

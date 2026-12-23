@@ -36,6 +36,8 @@ pub fn render(page: &[Prim], width: f64, height: f64, title: &str) -> String {
                 let _ = writeln!(s, r#"<circle cx="{:.3}" cy="{:.3}" r="{r:.3}" {}/>"#, c.x, c.y, paint(fill, stroke));
             }
             Prim::Text { pos, text, size, color, align, angle, .. } => {
+                let tr_text = crate::i18n::t(text);
+                let text = &tr_text;
                 let anchor = match align {
                     Align::Left => "start",
                     Align::Center => "middle",

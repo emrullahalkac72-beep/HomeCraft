@@ -137,7 +137,7 @@ fn block_part(f: &crate::project::Floor, block: u32) -> crate::project::Floor {
     out.rooms.retain(|r| r.block == block);
     out.furniture.retain(|x| b.contains(x.pos));
     out.shapes.retain(|s| s.points.iter().any(|p| b.contains(*p)));
-    out.dims.retain(|d| b.contains(mid(d.a, d.b)));
+    out.dims.retain(|d| b.contains(d.c.unwrap_or_else(|| mid(d.a, d.b))));
     out
 }
 
@@ -158,8 +158,8 @@ pub fn sheet(project: &Project, floor: usize, block: u32, opt: &SheetOptions) ->
     } else {
         whole
     };
-    let world = drawing::plan(f, &project.textures, &opt.draw);
-    let bb = drawing::bounds(&world);
+    let mut world = drawing::plan(f, &project.textures, &DrawOptions { scale: Some(opt.scale), ..opt.draw });
+    let mut bb = drawing::bounds(&world);
     let area_w = w - 2.0 * MARGIN - 10.0;
     let area_h = h - 2.0 * MARGIN - TITLE_H - 10.0;
     let fits = |s: f64| bb.width() / s <= area_w && bb.height() / s <= area_h;
@@ -168,6 +168,11 @@ pub fn sheet(project: &Project, floor: usize, block: u32, opt: &SheetOptions) ->
     } else {
         SCALES.into_iter().find(|s| *s > opt.scale && fits(*s)).unwrap_or(1000.0)
     };
+    if (scale - opt.scale).abs() > 1e-9 {
+        // Ölçek değişti: yazılar yeni ölçeğe göre yeniden sığdırılır.
+        world = drawing::plan(f, &project.textures, &DrawOptions { scale: Some(scale), ..opt.draw });
+        bb = drawing::bounds(&world);
+    }
     let center = pt(w / 2.0, MARGIN + (h - 2.0 * MARGIN - TITLE_H) / 2.0);
     let offset = if bb.is_valid() { center - bb.center() * (1.0 / scale) } else { center };
     let mut prims: Vec<Prim> = world.iter().map(|p| p.map(1.0 / scale, offset)).collect();
@@ -327,7 +332,7 @@ pub fn report_pages(project: &Project) -> Vec<Page> {
 }
 
 fn write(path: &Path, data: &[u8]) -> Result<(), String> {
-    std::fs::write(path, data).map_err(|e| format!("Dosya yazılamadı: {e}"))
+    crate::platform::write(path, data).map_err(|e| format!("Dosya yazılamadı: {e}"))
 }
 
 /// Tüm katların ölçekli paftaları + raporlar.
@@ -393,4 +398,13 @@ pub fn cost_csv(project: &Project) -> String {
 
 pub fn export_csv(project: &Project, path: &Path) -> Result<(), String> {
     write(path, cost_csv(project).as_bytes())
+}
+
+/// Derece metni: tam ise ondalıksız, değilse bir basamak.
+pub(crate) fn fmt_deg(d: f64) -> String {
+    if (d - d.round()).abs() < 0.05 {
+        format!("{}", d.round() as i64)
+    } else {
+        format!("{:.1}", d).replace('.', ",")
+    }
 }

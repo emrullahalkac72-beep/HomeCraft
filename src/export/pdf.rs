@@ -65,6 +65,8 @@ fn content(page: &Page, used: &mut BTreeMap<u16, char>) -> String {
                 finish_path(&mut s, fill, stroke);
             }
             Prim::Text { pos, text, size, color: c, align, angle, .. } => {
+                let tr_text = crate::i18n::t(text);
+                let text = &tr_text;
                 let width = font::text_width(text, *size);
                 let dx = match align {
                     Align::Left => 0.0,

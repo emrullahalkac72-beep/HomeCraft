@@ -28,11 +28,12 @@ pub struct Apartment {
     pub wcs: u32,
     pub open_kitchen: bool,
     pub balcony: bool,
+    pub balcony_count: u32,
 }
 
 impl Default for Apartment {
     fn default() -> Self {
-        Self { area: 100.0, bedrooms: 2, bathrooms: 1, wcs: 0, open_kitchen: false, balcony: true }
+        Self { area: 100.0, bedrooms: 2, bathrooms: 1, wcs: 0, open_kitchen: false, balcony: true, balcony_count: 1 }
     }
 }
 
@@ -348,6 +349,7 @@ fn realize_block(input: &PlanInput, c: &Candidate, next_id: &mut dyn FnMut() -> 
         }
         let unit = i as u32 + 1;
         let side = if i < back { Side::Back } else { Side::Front };
+        for n in 0..a.balcony_count.clamp(1, 4) {
         let outer = |r: &R| if i < back { r.y0 < 1.0 && r.w() >= 1800.0 } else { r.y1 > depth - 1.0 && r.w() >= 1800.0 };
         let spot = [RoomKind::Living, RoomKind::MasterBedroom, RoomKind::Kitchen, RoomKind::Bedroom]
             .iter()
@@ -358,11 +360,13 @@ fn realize_block(input: &PlanInput, c: &Candidate, next_id: &mut dyn FnMut() -> 
             });
         match spot {
             Some(r) => {
-                let mut s = spec(RoomKind::Balcony, format!("D{unit} · Balkon"), input);
+                let name = if n == 0 { format!("D{unit} · Balkon") } else { format!("D{unit} · Balkon {}", n + 1) };
+                let mut s = spec(RoomKind::Balcony, name, input);
                 s.target = 0.0;
                 cells.push(Cell { spec: s, rects: vec![r], unit });
             }
             None => warnings.push(format!("Daire {unit}: balkon için uygun cephe bulunamadı.")),
+        }
         }
     }
     let walls = walls_from_cells(&cells, next_id);

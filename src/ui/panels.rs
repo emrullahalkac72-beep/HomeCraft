@@ -12,6 +12,7 @@ use crate::furniture::FurnitureKind;
 use crate::geometry::{area, label_point, perimeter};
 use crate::materials::takeoff;
 use crate::planner::{Compass, Side, PlanMode, MAX_APARTMENTS, block_letter, MAX_BLOCKS};
+use super::icons::{self, Icon};
 use crate::project::{floor_name, FloorMaterial, RoomKind, ShapeKind, Unit, WallFinish, MAX_FLOORS};
 use crate::walls::{WallKind, MAX_BULGE};
 use eframe::egui::{self, Color32, RichText};
@@ -151,6 +152,7 @@ impl EvApp {
         for m in &self.plan_messages {
             ui.colored_label(WARN, format!("⚠ {m}"));
         }
+        self.structure_box(ui);
         if self.alternatives.is_empty() {
             return;
         }
@@ -193,6 +195,69 @@ impl EvApp {
         if let Some(i) = apply {
             self.apply_alternative(i);
         }
+    }
+
+    /// Taşıyıcı sistem: kolon, kiriş ya da ikisi birden.
+    fn structure_box(&mut self, ui: &mut egui::Ui) {
+        use crate::project::StructureMode;
+        ui.separator();
+        ui.heading("Taşıyıcı sistem");
+        let unit = self.unit();
+        let s = &mut self.project.structure;
+        ui.horizontal_wrapped(|ui| {
+            for m in StructureMode::ALL {
+                ui.selectable_value(&mut s.mode, m, m.label());
+            }
+        });
+        ui.label(RichText::new(crate::structure::mode_summary(s.mode)).small());
+        egui::Grid::new("structure_sizes").num_columns(2).show(ui, |ui| {
+            if s.mode.columns() {
+                ui.label("Kolon genişliği");
+                length(ui, unit, &mut s.col_w, 100.0, 2000.0);
+                ui.end_row();
+                ui.label("Kolon derinliği");
+                length(ui, unit, &mut s.col_d, 100.0, 2000.0);
+                ui.end_row();
+            }
+            if s.mode.beams() {
+                ui.label("Kiriş genişliği");
+                length(ui, unit, &mut s.beam_w, 100.0, 1500.0);
+                ui.end_row();
+                ui.label("Kiriş derinliği");
+                length(ui, unit, &mut s.beam_h, 150.0, 1500.0);
+                ui.end_row();
+            }
+            ui.label("En büyük açıklık");
+            length(ui, unit, &mut s.span, 1500.0, 12_000.0);
+            ui.end_row();
+        });
+        let name = self.current().name.clone();
+        ui.horizontal_wrapped(|ui| {
+            let s = &mut self.project.structure;
+            ui.label("Uygula");
+            ui.selectable_value(&mut s.active_floor_only, false, "Tüm bina");
+            ui.selectable_value(&mut s.active_floor_only, true, format!("Yalnız {name}"));
+        });
+        let floors: Vec<usize> = if self.project.structure.active_floor_only { vec![self.floor] } else { (0..self.project.floors.len()).collect() };
+        if ui.add_sized([ui.available_width(), 28.0], egui::Button::new("Taşıyıcı sistemi oluştur")).clicked() {
+            let (c, b) = crate::structure::generate(&mut self.project, &floors);
+            self.commit();
+            self.status = if c + b == 0 { "Önce duvar çizin veya plan oluşturun.".into() } else { format!("Taşıyıcı sistem oluşturuldu: {c} kolon, {b} kiriş.") };
+        }
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Kolon çiz").on_hover_text("U").clicked() {
+                self.set_tool(Tool::Column);
+            }
+            if ui.button("Kiriş çiz").on_hover_text("B").clicked() {
+                self.set_tool(Tool::Beam);
+            }
+            if ui.button("Kaldır").on_hover_text("Seçili kat(lar)daki tüm kolon ve kirişleri siler").clicked() {
+                let n = crate::structure::clear(&mut self.project, &floors);
+                self.commit();
+                self.status = format!("{n} kolon/kiriş kaldırıldı.");
+            }
+        });
+        ui.label(RichText::new("Kolon ve kirişler 2B planda ve 3B modelde görünür; Görünüm menüsünden ayrı ayrı gizlenebilir.").small());
     }
 
     fn floor_combo(&mut self, ui: &mut egui::Ui, id: &str) {
@@ -274,7 +339,12 @@ impl EvApp {
                     }
                 });
                 ui.checkbox(&mut a.open_kitchen, "Açık mutfak");
-                ui.checkbox(&mut a.balcony, "Balkon");
+                ui.horizontal(|ui| {
+                    ui.checkbox(&mut a.balcony, "Balkon");
+                    if a.balcony {
+                        ui.add(egui::DragValue::new(&mut a.balcony_count).range(1..=4).suffix(" adet"));
+                    }
+                });
             });
         }
         if apartments.len() > 1 && ui.button("Tüm daireleri Daire 1 gibi yap").clicked() {
@@ -328,7 +398,12 @@ impl EvApp {
             c[0].checkbox(&mut input.study, "Çalışma odası");
             c[0].checkbox(&mut input.laundry, "Çamaşır/teknik");
             c[0].checkbox(&mut input.storage, "Depo");
-            c[1].checkbox(&mut input.balcony, "Balkon");
+            c[1].horizontal(|ui| {
+                ui.checkbox(&mut input.balcony, "Balkon");
+                if input.balcony {
+                    ui.add(egui::DragValue::new(&mut input.balcony_count).range(1..=4).suffix(" adet"));
+                }
+            });
             c[1].checkbox(&mut input.terrace, "Teras");
             c[1].checkbox(&mut input.garage, "Garaj");
         });
@@ -363,7 +438,7 @@ impl EvApp {
             }
         }
         for c in categories {
-            egui::CollapsingHeader::new(c).default_open(c == "Yapı elemanları" || c == "Yatak odası").show(ui, |ui| {
+            egui::CollapsingHeader::new(c).default_open(c == "Yapı elemanları" || c == "Yatak odası" || c == "Dış çevre").show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     for k in FurnitureKind::ALL.into_iter().filter(|k| k.category() == c) {
                         self.library_item(ui, Tool::Furniture(k), k.label());
@@ -696,9 +771,15 @@ impl EvApp {
                     ui.end_row();
                 });
             }
-            [item] => self.item_properties(ui, item),
+            [item] => {
+                self.item_properties(ui, item);
+                self.shape_ops(ui);
+                self.scale_ops(ui);
+            }
             _ => {
                 ui.label(format!("{} nesne seçili.", self.selection.len()));
+                self.shape_ops(ui);
+                self.scale_ops(ui);
                 ui.label("Sürükleyerek veya @dx;dy girişiyle taşıyın; araç çubuğundan döndürün/kopyalayın.");
                 if ui.button("Seçimi sil").clicked() {
                     self.delete_selection();
@@ -706,6 +787,111 @@ impl EvApp {
                 ui.separator();
                 self.facade_look(ui);
             }
+        }
+    }
+
+    /// Seçimi merkezi çevresinde büyütür/küçültür.
+    pub(super) fn scale_ops(&mut self, ui: &mut egui::Ui) {
+        ui.separator();
+        ui.strong("Ölçekle (genişlet / küçült)");
+        if self.canvas.scale_factor == 0.0 {
+            self.canvas.scale_factor = 1.5;
+        }
+        ui.horizontal(|ui| {
+            ui.label("Katsayı ×");
+            ui.add(egui::DragValue::new(&mut self.canvas.scale_factor).speed(0.01).range(0.05..=20.0));
+            if ui.button("Uygula").on_hover_text("Seçili nesneleri seçimin merkezi çevresinde ölçekler.").clicked() {
+                let k = self.canvas.scale_factor;
+                self.scale_selection(k);
+            }
+        });
+    }
+
+    /// Seçili şekiller için birleştir/çıkar/kesiştir, köşe, parçala ve kapat işlemleri.
+    pub(super) fn shape_ops(&mut self, ui: &mut egui::Ui) {
+        use crate::shapeops::{self, BoolKind, Corner};
+        let ids: Vec<u64> = self.selection.iter().filter_map(|i| if let Item::Shape(id) = i { Some(*id) } else { None }).collect();
+        if ids.is_empty() {
+            return;
+        }
+        let shapes: Vec<_> = self.current().shapes.iter().filter(|s| ids.contains(&s.id)).cloned().collect();
+        let closed = shapes.iter().filter(|s| shapeops::shape_polygon(s).is_some()).count();
+        let lines = shapes.iter().filter(|s| s.kind == ShapeKind::Line).count();
+        let polys = shapes.iter().filter(|s| s.kind == ShapeKind::Polygon).count();
+        let unit = self.unit();
+        ui.separator();
+        ui.strong("Şekil işlemleri");
+        ui.label(egui::RichText::new("İlk seçilen şekil asıl şekildir; Çıkar onun üzerinden uygulanır.").small());
+        let mut op: Option<BoolKind> = None;
+        ui.horizontal_wrapped(|ui| {
+            for (k, icon) in [(BoolKind::Union, Icon::MUnion), (BoolKind::Subtract, Icon::MSubtract), (BoolKind::Intersect, Icon::MIntersect)] {
+                let tip = match k {
+                    BoolKind::Union => "Seçili şekilleri tek şekilde birleştirir.",
+                    BoolKind::Subtract => "İlk şekilden diğerlerini çıkarır.",
+                    BoolKind::Intersect => "Yalnız ortak alanı bırakır.",
+                };
+                if icons::button_en(ui, icon, k.label(), "", false, closed >= 2 && closed == shapes.len()).on_hover_text(tip).clicked() {
+                    op = Some(k);
+                }
+            }
+        });
+        let mut explode = false;
+        let mut close = false;
+        ui.horizontal_wrapped(|ui| {
+            if icons::button_en(ui, Icon::Explode, "Parçala", "", false, polys > 0).on_hover_text("Dikdörtgen/çokgeni ayrı çizgilere böler; sonra Kes aracıyla düzenlenebilir.").clicked() {
+                explode = true;
+            }
+            if icons::button_en(ui, Icon::CloseShape, "Kapat", "", false, lines >= 3).on_hover_text("Uç uca gelen çizgileri kapalı bir çokgene çevirir.").clicked() {
+                close = true;
+            }
+        });
+        let mut round: Option<Corner> = None;
+        if polys == 1 && shapes.len() == 1 {
+            let mut v = unit.from_mm(self.project.settings.corner_size);
+            ui.horizontal(|ui| {
+                ui.label("Köşe ölçüsü");
+                if ui.add(egui::DragValue::new(&mut v).speed(unit.from_mm(10.0)).suffix(format!(" {}", unit.label()))).changed() {
+                    self.project.settings.corner_size = unit.to_mm(v).clamp(10.0, 20_000.0);
+                }
+            });
+            let size = self.project.settings.corner_size;
+            ui.horizontal_wrapped(|ui| {
+                if icons::button(ui, Icon::Fillet, "Tüm köşeleri yuvarlat", "", false).on_hover_text("Bütün köşelere yarıçaplı yay uygular (ölçü kenara sığmazsa küçülür).").clicked() {
+                    round = Some(Corner::Fillet(size));
+                }
+                if icons::button(ui, Icon::Chamfer, "Tüm köşelere pah", "", false).on_hover_text("Bütün köşelere pah kırar.").clicked() {
+                    round = Some(Corner::Chamfer(size));
+                }
+            });
+        }
+        if let Some(k) = op {
+            let mut result = Ok(0);
+            self.edit_geometry(|f, id| result = shapeops::boolean(f, &ids, k, id));
+            self.selection.clear();
+            self.status = match result {
+                Ok(n) => format!("{}: {n} şekil oluştu.", k.label()),
+                Err(e) => e,
+            };
+        }
+        if explode {
+            let mut result = Ok(0);
+            self.edit_geometry(|f, id| result = shapeops::explode(f, &ids, id));
+            self.selection.clear();
+            self.status = match result {
+                Ok(n) => format!("{n} çizgiye ayrıldı."),
+                Err(e) => e,
+            };
+        }
+        if close {
+            let mut result = Ok(());
+            self.edit_geometry(|f, id| result = shapeops::close_lines(f, &ids, id));
+            self.selection.clear();
+            self.status = result.map_or_else(|e| e, |()| "Kapalı şekil oluşturuldu.".into());
+        }
+        if let (Some(mode), Some(id)) = (round, ids.first().copied()) {
+            let mut result = Ok(());
+            self.edit_geometry(|f, _| result = shapeops::polygon_corner(f, id, None, 0.0, mode));
+            self.status = result.map_or_else(|e| e, |()| "Köşeler işlendi.".into());
         }
     }
 
@@ -827,16 +1013,22 @@ impl EvApp {
             Item::Furniture(id) => {
                 let Some(f) = self.current_mut().furniture.iter_mut().find(|f| f.id == id) else { return };
                 ui.heading(f.kind.label());
+                let beam = f.kind == FurnitureKind::Beam;
                 egui::Grid::new("furn").num_columns(2).show(ui, |ui| {
-                    ui.label("Genişlik");
+                    ui.label(if beam { "Boy" } else { "Genişlik" });
                     length(ui, unit, &mut f.w, 50.0, 20_000.0);
                     ui.end_row();
-                    ui.label("Derinlik");
+                    ui.label(if beam { "Kiriş genişliği" } else { "Derinlik" });
                     length(ui, unit, &mut f.d, 50.0, 20_000.0);
                     ui.end_row();
-                    ui.label("Yükseklik");
+                    ui.label(if beam { "Kiriş derinliği" } else { "Yükseklik" });
                     length(ui, unit, &mut f.h, 20.0, 5000.0);
                     ui.end_row();
+                    if f.kind.is_mep() {
+                        ui.label("Zeminden yükseklik");
+                        length(ui, unit, &mut f.z, 0.0, 6000.0);
+                        ui.end_row();
+                    }
                     ui.label("Açı");
                     ui.add(egui::DragValue::new(&mut f.rot).speed(1.0).suffix("°"));
                     ui.end_row();
@@ -903,18 +1095,56 @@ impl EvApp {
                 self.room_looks(ui, id);
             }
             Item::Shape(id) => {
-                let Some(s) = self.current().shapes.iter().find(|s| s.id == id) else { return };
+                let Some(s) = self.current_mut().shapes.iter_mut().find(|s| s.id == id) else { return };
                 match s.kind {
                     ShapeKind::Line => {
                         ui.heading("Çizgi");
-                        ui.label(format!("Boy: {}", unit.format(s.points[0].dist(s.points[1]))));
+                        let mut len = s.points[0].dist(s.points[1]);
+                        ui.horizontal(|ui| {
+                            ui.label("Boy (uzat/kısalt)");
+                            if length(ui, unit, &mut len, 1.0, 500_000.0) {
+                                crate::shapeedit::set_line_length(s, len);
+                            }
+                        });
+                        let mut ang = crate::shapeedit::line_angle(s);
+                        ui.horizontal(|ui| {
+                            ui.label("Açı");
+                            if ui.add(egui::DragValue::new(&mut ang).speed(1.0).suffix("°")).changed() {
+                                crate::shapeedit::set_line_angle(s, ang);
+                            }
+                        });
+                        ui.label(egui::RichText::new("Uç tutamağını sürükleyerek de uzatabilirsiniz; ortadaki tutamak çizgiyi taşır.").small());
                     }
                     ShapeKind::Circle => {
                         ui.heading("Çember");
-                        ui.label(format!("Yarıçap: {}", unit.format(s.points[0].dist(s.points[1]))));
+                        let mut r = s.points[0].dist(s.points[1]);
+                        ui.horizontal(|ui| {
+                            ui.label("Yarıçap");
+                            if length(ui, unit, &mut r, 1.0, 500_000.0) {
+                                crate::shapeedit::set_circle_radius(s, r);
+                            }
+                        });
                     }
                     ShapeKind::Polygon => {
-                        ui.heading("Çokgen");
+                        if let Some((mut w, mut h)) = crate::shapeedit::rect_size(s) {
+                            ui.heading("Dikdörtgen");
+                            let mut changed = false;
+                            ui.horizontal(|ui| {
+                                ui.label("Genişlik");
+                                changed |= length(ui, unit, &mut w, 1.0, 500_000.0);
+                            });
+                            ui.horizontal(|ui| {
+                                ui.label("Yükseklik");
+                                changed |= length(ui, unit, &mut h, 1.0, 500_000.0);
+                            });
+                            if changed {
+                                crate::shapeedit::set_rect_size(s, w, h);
+                            }
+                            ui.label(egui::RichText::new("Köşe tutamağı iki yönde, kenar tutamağı tek yönde genişletir.").small());
+                        } else {
+                            ui.heading("Çokgen");
+                            ui.label(egui::RichText::new("Köşe tutamağı köşeyi, kenar tutamağı kenarı taşır.").small());
+                        }
                         ui.label(format!("Alan: {:.2} m²", area(&s.points) / 1e6));
                         ui.label(format!("Çevre: {}", unit.format(perimeter(&s.points))));
                     }
@@ -924,9 +1154,13 @@ impl EvApp {
             Item::Dim(id) => {
                 let Some(d) = self.current_mut().dims.iter_mut().find(|d| d.id == id) else { return };
                 ui.heading("Ölçü");
-                ui.label(format!("Değer: {}", unit.format(d.a.dist(d.b))));
+                if let Some(c) = d.c {
+                    ui.label(format!("Açı: {}°", crate::export::fmt_deg(crate::export::drawing::angle_between(c, d.a, d.b))));
+                } else {
+                    ui.label(format!("Değer: {}", unit.format(d.a.dist(d.b))));
+                }
                 ui.horizontal(|ui| {
-                    ui.label("Çizgi uzaklığı");
+                    ui.label(if d.c.is_some() { "Yay yarıçapı" } else { "Çizgi uzaklığı" });
                     length(ui, unit, &mut d.offset, -20_000.0, 20_000.0);
                 });
                 delete = ui.button("Ölçüyü sil").clicked();

@@ -178,7 +178,7 @@ fn analyze_floor(floor: &Floor, index: usize, floor_count: usize, out: &mut Vec<
         .flatten()
         .collect();
     let walls: Vec<[Pt; 4]> = floor.walls.iter().flat_map(|w| w.quads(0.0, w.length(), w.thickness / 2.0)).collect();
-    let solid: Vec<_> = floor.furniture.iter().filter(|f| f.kind.solid() && f.kind != FurnitureKind::Column).collect();
+    let solid: Vec<_> = floor.furniture.iter().filter(|f| f.kind.solid() && !f.kind.outdoor() && f.kind != FurnitureKind::Column).collect();
     for (i, f) in solid.iter().enumerate() {
         let c = f.corners();
         if doors.iter().any(|z| convex_overlap(&c, z, 40.0)) && f.kind != FurnitureKind::Stairs {

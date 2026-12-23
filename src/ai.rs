@@ -130,7 +130,7 @@ fn safe_url(url: &str) -> bool {
 /// (kullanıcı mı, metin)
 pub type Turn = (bool, String);
 
-const SYSTEM: &str = r#"Sen "Ev Planı Tasarımcısı" uygulamasının mimari tasarım asistanısın. Türkçe yanıt ver.
+const SYSTEM: &str = r#"Sen "HomeCraft" uygulamasının mimari tasarım asistanısın. Türkçe yanıt ver.
 Koordinat veya çizim üretmezsin; uygulama planı kendisi çizer. Yanıtın yalnızca şu biçimde tek bir JSON nesnesi olsun:
 {"mesaj": "açıklama", "plan": null, "islemler": []}
 
@@ -153,10 +153,10 @@ Koordinat veya çizim üretmezsin; uygulama planı kendisi çizer. Yanıtın yal
 {"tur": "mustakil" | "apartman",
  "uygula": "tum_bina" | "aktif_kat",
  "kat_sayisi": sayı,
- "daireler": [{"alan": m2, "yatak_odasi": n, "banyo": n, "wc": n, "acik_mutfak": bool, "balkon": bool}],
+ "daireler": [{"alan": m2, "yatak_odasi": n, "banyo": n, "wc": n, "acik_mutfak": bool, "balkon": bool, "balkon_sayisi": 1-4}],
  "bloklar": [{"kat_sayisi": n, "daireler": [..]}],
  "ev": {"toplam_alan": m2, "yatak_odasi": n, "banyo": n, "wc": n, "acik_mutfak": bool, "calisma_odasi": bool,
-        "camasir": bool, "depo": bool, "balkon": bool, "teras": bool, "garaj": bool, "genis_salon": bool}}
+        "camasir": bool, "depo": bool, "balkon": bool, "balkon_sayisi": 1-4, "teras": bool, "garaj": bool, "genis_salon": bool}}
 Birden çok blok (site) istenirse "bloklar" kullan: her blok için kat sayısı ve bir kattaki daireler; en fazla 8 blok.
 Tek apartmanda "bloklar" yazma. Çok bloklu planda oda adları "A · D1 · Salon" biçimindedir.
 "daireler" yalnız apartmanda ve BİR KATTAKİ daireleri tek tek listeler (en fazla 8). Daire alanı 40-250 m2, yatak odası 1-5.
@@ -193,7 +193,12 @@ pub fn context(project: &Project, active: usize) -> String {
 /// Gönderilecek istek: (adres, başlıklar, gövde).
 pub fn build_request(settings: &AiSettings, context: &str, history: &[Turn]) -> (String, Vec<(&'static str, String)>, Value) {
     let c = settings.connection();
-    let system = format!("{SYSTEM}\n\n{context}");
+    let base = if crate::i18n::is_en() {
+        SYSTEM.replacen("Türkçe yanıt ver.", "Respond in English: write the \"mesaj\" text in English, but keep the JSON keys, operation names and room names exactly as listed.", 1)
+    } else {
+        SYSTEM.to_string()
+    };
+    let system = format!("{base}\n\n{context}");
     let turns = history.iter().map(|(user, text)| json!({ "role": if *user { "user" } else { "assistant" }, "content": text }));
     let base = c.url.trim().trim_end_matches('/');
     let key = c.key.trim();
@@ -219,6 +224,12 @@ fn extract_text(provider: Provider, v: &Value) -> Option<String> {
 }
 
 /// İsteği gönderir ve yanıt metnini döndürür (engelleyicidir; arka planda çağrılır).
+#[cfg(target_arch = "wasm32")]
+pub fn send(_settings: &AiSettings, _context: &str, _history: &[Turn]) -> Result<String, String> {
+    Err("Yapay zekâ bağlantısı web sürümünde kullanılamaz; masaüstü sürümünü kullanın.".into())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 pub fn send(settings: &AiSettings, context: &str, history: &[Turn]) -> Result<String, String> {
     use ureq::tls::{RootCerts, TlsConfig};
     let (url, headers, body) = build_request(settings, context, history);
@@ -314,6 +325,7 @@ pub fn parse_reply(text: &str, current: &PlanInput) -> Reply {
                         wcs: int(&d["wc"], 0, 2).unwrap_or(base.wcs),
                         open_kitchen: d["acik_mutfak"].as_bool().unwrap_or(base.open_kitchen),
                         balcony: d["balkon"].as_bool().unwrap_or(base.balcony),
+                        balcony_count: int(&d["balkon_sayisi"], 1, 4).unwrap_or(base.balcony_count),
                     }
                 })
                 .collect(),
@@ -349,6 +361,9 @@ pub fn parse_reply(text: &str, current: &PlanInput) -> Reply {
     }
     if let Some(n) = int(&house["wc"], 0, 3) {
         input.wcs = n;
+    }
+    if let Some(n) = int(&house["balkon_sayisi"], 1, 4) {
+        input.balcony_count = n;
     }
     for (key, field) in [
         ("acik_mutfak", &mut input.open_kitchen),

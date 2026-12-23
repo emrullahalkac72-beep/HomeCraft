@@ -12,15 +12,26 @@ pub enum WallKind {
     Interior,
     /// Balkon/teras korkuluğu (alçak duvar).
     Railing,
+    /// Site (bahçe) duvarı: oda oluşturmaz, yalnız dış çevre elemanıdır.
+    Garden,
 }
 
 impl WallKind {
-    pub const ALL: [WallKind; 3] = [WallKind::Exterior, WallKind::Interior, WallKind::Railing];
+    pub const ALL: [WallKind; 4] = [WallKind::Exterior, WallKind::Interior, WallKind::Railing, WallKind::Garden];
+    /// Kat yüksekliğinden bağımsız sabit yükseklik (mm).
+    pub fn fixed_height(self) -> Option<f64> {
+        match self {
+            WallKind::Railing => Some(1100.0),
+            WallKind::Garden => Some(1800.0),
+            _ => None,
+        }
+    }
     pub fn label(self) -> &'static str {
         match self {
             WallKind::Exterior => "Dış duvar",
             WallKind::Interior => "İç duvar",
             WallKind::Railing => "Korkuluk",
+            WallKind::Garden => "Site duvarı",
         }
     }
     pub fn default_thickness(self) -> f64 {
@@ -28,6 +39,7 @@ impl WallKind {
             WallKind::Exterior => EXTERIOR_T,
             WallKind::Interior => INTERIOR_T,
             WallKind::Railing => 80.0,
+            WallKind::Garden => 200.0,
         }
     }
 }
@@ -216,7 +228,7 @@ pub fn end_extension(walls: &[Wall], w: &Wall, p: Pt) -> f64 {
     let own = w.end_tangent(p);
     walls
         .iter()
-        .filter(|o| o.id != w.id && (p.dist(o.a) <= EPS || p.dist(o.b) <= EPS))
+        .filter(|o| o.id != w.id && (o.kind == WallKind::Garden) == (w.kind == WallKind::Garden) && (p.dist(o.a) <= EPS || p.dist(o.b) <= EPS))
         .filter(|o| o.end_tangent(p).cross(own).abs() > 0.2)
         .map(|o| o.thickness / 2.0)
         .fold(0.0, f64::max)
@@ -251,7 +263,7 @@ pub fn detect_faces(walls: &[Wall]) -> Vec<Face> {
         }
     };
     // (düğüm, düğüm, yarı kalınlık)
-    let segs: Vec<(Pt, Pt, f64)> = walls.iter().flat_map(|w| w.segments().into_iter().map(move |(a, b)| (a, b, w.thickness / 2.0))).collect();
+    let segs: Vec<(Pt, Pt, f64)> = walls.iter().filter(|w| w.kind != WallKind::Garden).flat_map(|w| w.segments().into_iter().map(move |(a, b)| (a, b, w.thickness / 2.0))).collect();
     let mut edges: Vec<(usize, usize, f64)> = Vec::new();
     for (i, &(a, b, half)) in segs.iter().enumerate() {
         if a.dist(b) < 10.0 {

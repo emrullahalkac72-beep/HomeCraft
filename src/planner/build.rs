@@ -925,23 +925,23 @@ pub(super) fn attach(cells: &[Cell], host: &Cell, preferred: Side, depth_mm: f64
 }
 
 fn add_outdoor(input: &PlanInput, cells: &mut Vec<Cell>, floor_index: usize, w: f64, d: f64, warnings: &mut Vec<String>) {
-    let mut add = |cells: &mut Vec<Cell>, kind: RoomKind, hosts: &[RoomKind], side: Side, depth: f64, len: f64| {
+    let mut add = |cells: &mut Vec<Cell>, kind: RoomKind, name: String, hosts: &[RoomKind], side: Side, depth: f64, len: f64| {
         let found = hosts
             .iter()
-            .filter_map(|k| cells.iter().find(|c| c.spec.kind == *k))
+            .flat_map(|k| cells.iter().filter(move |c| c.spec.kind == *k))
             .find_map(|host| attach(cells, host, side, depth, len, w, d));
         match found {
             Some(r) => {
-                let mut s = spec(kind, kind.label().into(), input);
+                let mut s = spec(kind, name, input);
                 s.target = 0.0;
                 cells.push(Cell { spec: s, rects: vec![r], unit: 0 });
             }
-            None => warnings.push(format!("{} için uygun cephe bulunamadı.", kind.label())),
+            None => warnings.push(format!("{} için uygun cephe bulunamadı.", name)),
         }
     };
     let multi = input.floors > 1;
     if input.terrace && floor_index == 0 {
-        add(cells, RoomKind::Terrace, &[RoomKind::Living, RoomKind::Kitchen], input.living_side, 2500.0, 6000.0);
+        add(cells, RoomKind::Terrace, RoomKind::Terrace.label().into(), &[RoomKind::Living, RoomKind::Kitchen], input.living_side, 2500.0, 6000.0);
     }
     if input.balcony && floor_index == usize::from(multi) {
         let hosts: &[RoomKind] = if input.terrace && !multi {
@@ -949,7 +949,11 @@ fn add_outdoor(input: &PlanInput, cells: &mut Vec<Cell>, floor_index: usize, w: 
         } else {
             &[RoomKind::MasterBedroom, RoomKind::Living, RoomKind::Bedroom, RoomKind::Other]
         };
-        add(cells, RoomKind::Balcony, hosts, input.living_side, 1500.0, 3500.0);
+        let count = input.balcony_count.clamp(1, 4);
+        for n in 0..count {
+            let name = if count == 1 { RoomKind::Balcony.label().to_string() } else { format!("{} {}", RoomKind::Balcony.label(), n + 1) };
+            add(cells, RoomKind::Balcony, name, hosts, input.living_side, 1500.0, 3500.0);
+        }
     }
     if input.garage && floor_index == 0 {
         let (gw, gl) = (3400.0, 5600.0);
