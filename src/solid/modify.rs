@@ -38,9 +38,16 @@ impl MeshData {
         (0..self.faces.len()).filter(|f| self.faces[*f].contains(&v)).collect()
     }
 
-    /// Seçili kenarlara pah (Bevel) kırar; her uç köşe 3 yüze bağlı olmalı ve kenarlar köşe paylaşmamalıdır.
-    /// Dönen: (pahlanan kenar sayısı, atlanan sayısı, yeni pah yüzleri).
+    /// Seçili kenarlara pah (Bevel) kırar; tek bölümlü (düz) pah. Ayrıntı için `bevel_edges_seg`.
     pub fn bevel_edges(&mut self, sel: &[Edge], width: f64) -> (usize, usize, Vec<usize>) {
+        self.bevel_edges_seg(sel, width, 1)
+    }
+
+    /// Seçili kenarlara `width` genişliğinde, `segments` bölümlü pah kırar (1 = düz pah, >1 = yuvarlatılmış).
+    /// Uç köşeler 3 veya daha çok yüze bağlı olabilir; kenarlar köşe paylaşmamalıdır.
+    /// Dönen: (pahlanan kenar sayısı, atlanan sayısı, yeni pah yüzleri).
+    pub fn bevel_edges_seg(&mut self, sel: &[Edge], width: f64, segments: usize) -> (usize, usize, Vec<usize>) {
+        let k = segments.clamp(1, 32);
         let mut used: HashSet<u32> = HashSet::new();
         let (mut done, mut skipped) = (0, 0);
         let mut made = Vec::new();
@@ -55,7 +62,7 @@ impl MeshData {
                 continue;
             };
             let (va, vb) = (self.vertex_faces(a), self.vertex_faces(b));
-            if va.len() != 3 || vb.len() != 3 {
+            if va.len() < 3 || vb.len() < 3 {
                 skipped += 1;
                 continue;
             }
@@ -68,6 +75,19 @@ impl MeshData {
             // Fl: ... p -> a -> b -> q ...   Fr: ... p2 -> b -> a -> q2 ...
             let (p, q) = (nb(fl, a, false), nb(fl, b, true));
             let (p2, q2) = (nb(fr, b, false), nb(fr, a, true));
+            // a ucunda: p->a ... a->q2 ; b ucunda: q->b ve b->p2 yönünde geçen komşu yüzler.
+            let has_dir = |g: usize, x: u32, y: u32| {
+                let face = &self.faces[g];
+                let n = face.len();
+                (0..n).any(|i| face[i] == x && face[(i + 1) % n] == y)
+            };
+            let find = |list: &[usize], x: u32, y: u32| list.iter().copied().find(|g| *g != fl && *g != fr && has_dir(*g, x, y));
+            let (ga1, ga2) = (find(&va, a, p), find(&va, q2, a));
+            let (gb1, gb2) = (find(&vb, q, b), find(&vb, b, p2));
+            if va.len() > 3 && (ga1.is_none() || ga2.is_none() || ga1 == ga2) || vb.len() > 3 && (gb1.is_none() || gb2.is_none() || gb1 == gb2) {
+                skipped += 1;
+                continue;
+            }
             let pos = |s: &Self, from: u32, to: u32| {
                 let (f, t) = (s.verts[from as usize], s.verts[to as usize]);
                 let l = csg::len(csg::sub(t, f)).max(1e-9);
@@ -75,49 +95,103 @@ impl MeshData {
             };
             let (pa_l, pa_r) = (pos(self, a, p), pos(self, a, q2));
             let (pb_l, pb_r) = (pos(self, b, q), pos(self, b, p2));
+            // Köşedeki yay: iki ucu birleştiren, orijinal köşeye doğru bombeli dairesel yay (rasyonel Bezier).
+            let arc = |corner: P3, l: P3, r: P3| -> Vec<P3> {
+                let (u, v) = (csg::sub(l, corner), csg::sub(r, corner));
+                let cosg = (csg::dot(u, v) / (csg::len(u) * csg::len(v)).max(1e-12)).clamp(-1.0, 1.0);
+                let w = (cosg.acos() / 2.0).sin().clamp(0.2, 1.0);
+                (1..k)
+                    .map(|i| {
+                        let t = i as f64 / k as f64;
+                        let (c0, c1, c2) = ((1.0 - t) * (1.0 - t), 2.0 * t * (1.0 - t) * w, t * t);
+                        let s = c0 + c1 + c2;
+                        csg::mul(csg::add(csg::add(csg::mul(l, c0), csg::mul(corner, c1)), csg::mul(r, c2)), 1.0 / s)
+                    })
+                    .collect()
+            };
+            let (arc_a, arc_b) = (arc(self.verts[a as usize], pa_l, pa_r), arc(self.verts[b as usize], pb_l, pb_r));
             let base = self.verts.len() as u32;
             self.verts.extend([pa_l, pa_r, pb_l, pb_r]);
             let (al, ar, bl, br) = (base, base + 1, base + 2, base + 3);
+            let mut ida = Vec::new();
+            for pt in &arc_a {
+                self.verts.push(*pt);
+                ida.push(self.verts.len() as u32 - 1);
+            }
+            let mut idb = Vec::new();
+            for pt in &arc_b {
+                self.verts.push(*pt);
+                idb.push(self.verts.len() as u32 - 1);
+            }
+            let rev = |v: &[u32]| v.iter().rev().copied().collect::<Vec<u32>>();
+            let cat = |parts: &[&[u32]]| parts.iter().flat_map(|p| p.iter().copied()).collect::<Vec<u32>>();
             let rep = |face: &mut Vec<u32>, v: u32, with: &[u32]| {
                 let i = face.iter().position(|x| *x == v).unwrap();
                 face.splice(i..=i, with.iter().copied());
             };
+            let mut seen = HashSet::new();
             for &g in va.iter().chain(vb.iter()) {
+                if !seen.insert(g) {
+                    continue;
+                }
                 let face = self.faces[g].clone();
                 let n = face.len();
                 let mut f = face.clone();
                 if face.contains(&a) {
-                    if g == fl {
-                        rep(&mut f, a, &[al]);
+                    let with: Option<Vec<u32>> = if g == fl {
+                        Some(vec![al])
                     } else if g == fr {
-                        rep(&mut f, a, &[ar]);
-                    } else {
+                        Some(vec![ar])
+                    } else if va.len() == 3 {
                         let i = face.iter().position(|x| *x == a).unwrap();
-                        if face[(i + 1) % n] == p {
-                            rep(&mut f, a, &[ar, al]);
-                        } else {
-                            rep(&mut f, a, &[al, ar]);
-                        }
+                        Some(if face[(i + 1) % n] == p { cat(&[&[ar], &rev(&ida), &[al]]) } else { cat(&[&[al], &ida, &[ar]]) })
+                    } else if Some(g) == ga1 {
+                        Some(vec![a, al])
+                    } else if Some(g) == ga2 {
+                        Some(vec![ar, a])
+                    } else {
+                        None
+                    };
+                    if let Some(w) = with {
+                        rep(&mut f, a, &w);
                     }
                 }
                 if face.contains(&b) {
-                    if g == fl {
-                        rep(&mut f, b, &[bl]);
+                    let with: Option<Vec<u32>> = if g == fl {
+                        Some(vec![bl])
                     } else if g == fr {
-                        rep(&mut f, b, &[br]);
-                    } else {
+                        Some(vec![br])
+                    } else if vb.len() == 3 {
                         let i = face.iter().position(|x| *x == b).unwrap();
-                        if face[(i + 1) % n] == p2 {
-                            rep(&mut f, b, &[bl, br]);
-                        } else {
-                            rep(&mut f, b, &[br, bl]);
-                        }
+                        Some(if face[(i + 1) % n] == p2 { cat(&[&[bl], &idb, &[br]]) } else { cat(&[&[br], &rev(&idb), &[bl]]) })
+                    } else if Some(g) == gb1 {
+                        Some(vec![bl, b])
+                    } else if Some(g) == gb2 {
+                        Some(vec![b, br])
+                    } else {
+                        None
+                    };
+                    if let Some(w) = with {
+                        rep(&mut f, b, &w);
                     }
                 }
                 self.faces[g] = f;
             }
-            self.faces.push(vec![bl, al, ar, br]);
-            made.push(self.faces.len() - 1);
+            // Pah şeridi: bl..br ile al..ar profilleri arasında dörtgenler.
+            let (pa, pb) = (cat(&[&[al], &ida, &[ar]]), cat(&[&[bl], &idb, &[br]]));
+            for i in 0..k {
+                self.faces.push(vec![pb[i], pa[i], pa[i + 1], pb[i + 1]]);
+                made.push(self.faces.len() - 1);
+            }
+            // 4+ yüzlü köşelerde köşe korunur; boşluğu küçük bir kapak yüzü kapatır.
+            if va.len() > 3 {
+                self.faces.push(cat(&[&[al, a, ar], &rev(&ida)]));
+                made.push(self.faces.len() - 1);
+            }
+            if vb.len() > 3 {
+                self.faces.push(cat(&[&[b, bl], &idb, &[br]]));
+                made.push(self.faces.len() - 1);
+            }
             used.insert(a);
             used.insert(b);
             done += 1;
@@ -270,7 +344,10 @@ impl MeshData {
         let mut edge_id: HashMap<Edge, u32> = HashMap::new();
         let mut nbrs: Vec<Vec<u32>> = vec![Vec::new(); nv];
         let mut boundary: Vec<Vec<u32>> = vec![Vec::new(); nv];
-        for (e, fs) in &ef {
+        // Sıra deterministik olmalı (Multires seviyeleri aynı köşe sırasına dayanır).
+        let mut ef_sorted: Vec<(&Edge, &Vec<usize>)> = ef.iter().collect();
+        ef_sorted.sort_by_key(|(e, _)| **e);
+        for (e, fs) in ef_sorted {
             let (p, q) = (self.verts[e.0 as usize], self.verts[e.1 as usize]);
             let pt = if fs.len() == 2 {
                 let avg = csg::mul(csg::add(csg::add(p, q), csg::add(fpt[fs[0]], fpt[fs[1]])), 0.25);

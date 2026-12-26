@@ -13,6 +13,9 @@ pub struct MeshData {
     /// Yüz başına malzeme (boş veya kısa ise kalanlar cismin malzemesini kullanır).
     #[serde(default)]
     pub face_finish: Vec<Option<Finish>>,
+    /// Çok çözünürlüklü (Multires) veri; yoksa `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub multires: Option<Box<super::multires::Multires>>,
 }
 
 pub type Edge = (u32, u32);
@@ -273,7 +276,7 @@ impl MeshData {
         map
     }
 
-    fn prune_unused(&mut self) -> Vec<u32> {
+    pub(super) fn prune_unused(&mut self) -> Vec<u32> {
         let mut used = vec![false; self.verts.len()];
         for f in &self.faces {
             for v in f {

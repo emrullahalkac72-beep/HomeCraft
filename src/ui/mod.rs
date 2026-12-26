@@ -696,7 +696,7 @@ impl EvApp {
         let mut added = 0;
         self.edit_geometry(|f, id| {
             if clear {
-                f.furniture.retain(|x| x.kind == FurnitureKind::Stairs || x.kind == FurnitureKind::Column || x.kind == FurnitureKind::Beam);
+                f.furniture.retain(|x| x.kind.is_stairs() || x.kind == FurnitureKind::Column || x.kind == FurnitureKind::Beam);
             }
             added = planner::furnish::furnish_floor(f, id);
         });
@@ -742,7 +742,7 @@ impl EvApp {
                 f.openings.push(o);
             }
         }
-        for s in base.furniture.iter().filter(|x| x.kind == FurnitureKind::Stairs || x.kind == FurnitureKind::Column) {
+        for s in base.furniture.iter().filter(|x| x.kind.is_stairs() || x.kind == FurnitureKind::Column) {
             let mut s = s.clone();
             s.id = self.project.new_id();
             f.furniture.push(s);
@@ -1276,6 +1276,7 @@ impl EvApp {
         }
         ui.separator();
         ui.checkbox(&mut self.project.settings.grid_visible, "Izgara (G)");
+        self.grid_style_ui(ui, false);
         ui.checkbox(&mut self.layers.furniture, "Mobilyalar");
         ui.checkbox(&mut self.layers.columns, "Kolonlar");
         ui.checkbox(&mut self.layers.beams, "Kirişler");
@@ -1726,7 +1727,7 @@ impl EvApp {
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| self.status_bar(ui));
         if self.view == View::Modeler {
             egui::SidePanel::left("model_left").default_width(270.0).width_range(230.0..=420.0).show(ctx, |ui| self.model_left(ui));
-            egui::SidePanel::right("model_right").default_width(310.0).width_range(280.0..=480.0).show(ctx, |ui| self.model_right(ui));
+            egui::SidePanel::right("model_right").default_width(190.0).width_range(150.0..=480.0).show(ctx, |ui| self.model_right(ui));
         } else {
             egui::SidePanel::left("left").default_width(270.0).width_range(230.0..=420.0).show(ctx, |ui| self.left_panel(ui));
             egui::SidePanel::right("right").default_width(310.0).width_range(260.0..=560.0).show(ctx, |ui| self.right_panel(ui));

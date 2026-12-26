@@ -360,7 +360,7 @@ pub fn build_scene(project: &Project, opt: &SceneOptions) -> Scene {
             body(&mut s, cursor, end, 0.0, height);
         }
         for f in &floor.furniture {
-            let structural = matches!(f.kind, FurnitureKind::Stairs | FurnitureKind::Column | FurnitureKind::Beam);
+            let structural = f.kind.is_stairs() || matches!(f.kind, FurnitureKind::Column | FurnitureKind::Beam);
             if !opt.furniture && !structural {
                 continue;
             }
@@ -371,15 +371,15 @@ pub fn build_scene(project: &Project, opt: &SceneOptions) -> Scene {
             let mut f = f.clone();
             let mut lift = f.z;
             match f.kind {
-                FurnitureKind::Stairs => f.h = if fi + 1 < project.floors.len() { level } else { 1.0 },
+                k if k.is_stairs() => f.h = if fi + 1 < project.floors.len() { level } else { 1.0 },
                 FurnitureKind::Column => f.h = h,
                 FurnitureKind::Beam => lift = h - f.h,
                 _ => {}
             }
-            if f.kind == FurnitureKind::Stairs && fi + 1 >= project.floors.len() && project.floors.len() > 1 {
+            if f.kind.is_stairs() && fi + 1 >= project.floors.len() && project.floors.len() > 1 {
                 continue;
             }
-            if f.kind == FurnitureKind::Stairs {
+            if f.kind.is_stairs() {
                 let above = project.floors.get(fi + 1).is_some_and(|up| up.room_views().iter().any(|v| point_in_polygon(f.pos, &v.face.axis)));
                 if project.floors.len() > 1 && !above {
                     continue;
@@ -393,8 +393,8 @@ pub fn build_scene(project: &Project, opt: &SceneOptions) -> Scene {
             if !f.kind.ground() && !structural {
                 lift += floor.furniture.iter().filter(|g| g.kind.ground() && g.kind != FurnitureKind::Pool && g.hit(f.pos)).map(|g| g.h).fold(0.0, f64::max);
             }
-            for (r, z0, z1, color) in f.boxes() {
-                let base = [pt(r[0], r[1]), pt(r[2], r[1]), pt(r[2], r[3]), pt(r[0], r[3])].map(|p| f.world(p));
+            for (poly, z0, z1, color) in f.prisms() {
+                let base: Vec<Pt> = poly.iter().map(|p| f.world(*p)).collect();
                 s.prism(&base, z + lift + z0 + 3.0, z + lift + z1 + 3.0, color, 255);
             }
         }
@@ -447,6 +447,18 @@ fn roof(s: &mut Scene, kind: RoofKind, pitch: f64, r: Bounds, z: f64) {
     }
     s.prism(&base, z, z + 80.0, [190, 180, 165], 255);
     let z = z + 80.0;
+    if let Some(faces) = crate::roofs::extra_roof(kind, pitch, x0, y0, x1, y1) {
+        for (pts, tone) in faces {
+            let color = match tone {
+                crate::roofs::Tone::Roof => ROOF,
+                crate::roofs::Tone::Wall => EXT_COLOR,
+                crate::roofs::Tone::Glass => [150, 200, 222],
+            };
+            let v: Vec<V3> = pts.iter().map(|p| v3(p[0], p[1], z + p[2])).collect();
+            s.polygon(&v, color, 255);
+        }
+        return;
+    }
     let along_x = x1 - x0 >= y1 - y0;
     let half = if along_x { (y1 - y0) / 2.0 } else { (x1 - x0) / 2.0 };
     let rise = half * pitch.clamp(5.0, 60.0).to_radians().tan();

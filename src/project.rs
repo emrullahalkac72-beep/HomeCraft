@@ -356,6 +356,10 @@ pub struct Settings {
     pub grid_snap: bool,
     pub object_snap: bool,
     pub grid_step: f64,
+    /// Izgara rengi (RGB); boş ise temaya uygun varsayılan.
+    pub grid_color: Option<[u8; 3]>,
+    /// Izgara görünürlüğü (0,1 – 1,0).
+    pub grid_opacity: f32,
     pub wall_thickness: f64,
     pub wall_height: f64,
     /// Plan çıktılarında ölçek paydası (1:scale).
@@ -366,7 +370,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { unit: Unit::M, grid_visible: true, grid_snap: true, object_snap: true, grid_step: 100.0, wall_thickness: 100.0, wall_height: 2800.0, scale: 100.0, corner_size: 500.0 }
+        Self { unit: Unit::M, grid_visible: true, grid_snap: true, object_snap: true, grid_step: 100.0, grid_color: None, grid_opacity: 1.0, wall_thickness: 100.0, wall_height: 2800.0, scale: 100.0, corner_size: 500.0 }
     }
 }
 
@@ -376,15 +380,25 @@ pub enum RoofKind {
     #[default]
     Gable,
     Hip,
+    Shed,
+    Mansard,
+    Barrel,
+    Dome,
+    Sawtooth,
 }
 
 impl RoofKind {
-    pub const ALL: [RoofKind; 3] = [Self::Flat, Self::Gable, Self::Hip];
+    pub const ALL: [RoofKind; 8] = [Self::Flat, Self::Gable, Self::Hip, Self::Shed, Self::Mansard, Self::Barrel, Self::Dome, Self::Sawtooth];
     pub fn label(self) -> &'static str {
         match self {
             Self::Flat => "Düz (teras) çatı",
             Self::Gable => "Beşik çatı",
             Self::Hip => "Kırma çatı",
+            Self::Shed => "Tek eğimli çatı",
+            Self::Mansard => "Mansard çatı",
+            Self::Barrel => "Tonoz (yuvarlak) çatı",
+            Self::Dome => "Kubbe çatı",
+            Self::Sawtooth => "Testere dişi çatı (AVM / fabrika)",
         }
     }
 }

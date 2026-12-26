@@ -1,6 +1,7 @@
 //! 3B modelleme görünümü: cisim ekleme, seçme, taşı/döndür/ölçekle tutamaçları, görünümler,
 //! köşe/kenar/yüz düzenleme, pah, boolean, bölme, dizi ve dışa aktarma.
 
+mod cad;
 mod edit;
 pub mod keys;
 mod view;
@@ -66,6 +67,13 @@ pub struct ModelerState {
     pub inset_amount: f64,
     pub chamfer_dist: f64,
     pub bevel_width: f64,
+    pub bevel_segments: usize,
+    pub weld_dist: f64,
+    pub tool_factor: f64,
+    pub tool_iters: usize,
+    pub icons_only: bool,
+    pub slide_t: f64,
+    pub slide_pick: usize,
     pub cut_count: usize,
     pub prop_on: bool,
     pub prop_radius: f64,
@@ -96,6 +104,16 @@ pub struct ModelerState {
     pub import_doors: bool,
     pub import_current: bool,
     pub camera: Option<Camera>,
+    /// Ölçüm aracı: açık mı, mod (0 mesafe, 1 açı), bekleyen noktalar ve tamamlanmış ölçümler.
+    pub measure_on: bool,
+    pub measure_mode: usize,
+    pub measure_pts: Vec<P3>,
+    pub measures: Vec<cad::Meas>,
+    pub clip: cad::Clip,
+    /// Nesne yakalama işareti (taşıma sırasında): hedef nokta ve ad.
+    pub snap_marker: Option<(P3, &'static str)>,
+    /// Ağırlık hesabı için yoğunluk (kg/m³).
+    pub density: f64,
     /// Cisim tanımı -> yerel ağ (boolean hesapları yinelenmesin).
     cache: HashMap<String, Vec<Poly>>,
     scene: Option<Built>,
@@ -131,12 +149,26 @@ impl Default for ModelerState {
             edges_on: true,
             axes_on: true,
             grid_planes: [false, false, true],
+            measure_on: false,
+            measure_mode: 0,
+            measure_pts: Vec::new(),
+            measures: Vec::new(),
+            clip: cad::Clip::default(),
+            snap_marker: None,
+            density: 2400.0,
             pivot_origin: false,
             fit: false,
             extrude_dist: 300.0,
             inset_amount: 100.0,
             chamfer_dist: 150.0,
             bevel_width: 100.0,
+            bevel_segments: 1,
+            weld_dist: 1.0,
+            tool_factor: 0.5,
+            tool_iters: 1,
+            icons_only: false,
+            slide_t: 0.5,
+            slide_pick: 0,
             cut_count: 1,
             prop_on: false,
             prop_radius: 1000.0,
@@ -253,6 +285,38 @@ impl EvApp {
         self.modeler.selected = vec![id];
         self.model_done("Cisim eklendi. Taşımak için sürükleyin; ölçüleri sağ panelden değiştirin.".into());
         id
+    }
+
+    /// Izgara rengi ve görünürlüğü (2B ve 3B Modelleme ortak, projeyle kaydedilir).
+    pub(crate) fn grid_style_ui(&mut self, ui: &mut egui::Ui, compact: bool) {
+        let settings = &mut self.project.settings;
+        let add = |ui: &mut egui::Ui| {
+            ui.strong("Izgara rengi");
+            let s = &mut *settings;
+            let mut custom = s.grid_color.is_some();
+            if ui.checkbox(&mut custom, "Özel renk").changed() {
+                s.grid_color = custom.then_some([120, 130, 150]);
+            }
+            if let Some(c) = &mut s.grid_color {
+                ui.color_edit_button_srgb(c);
+                ui.horizontal_wrapped(|ui| {
+                    for (name, rgb) in [("Gri", [128u8, 134, 146]), ("Mavi", [70, 120, 200]), ("Yeşil", [70, 160, 110]), ("Turuncu", [220, 130, 50]), ("Beyaz", [230, 232, 238]), ("Siyah", [30, 32, 38])] {
+                        if ui.small_button(name).clicked() {
+                            *c = rgb;
+                        }
+                    }
+                });
+            }
+            ui.horizontal(|ui| {
+                ui.label("Görünürlük");
+                ui.add(egui::Slider::new(&mut s.grid_opacity, 0.1..=1.0));
+            });
+        };
+        if compact {
+            icons::submenu(ui, Icon::Grid, "", add);
+        } else {
+            ui.menu_button("Izgara rengi", add);
+        }
     }
 
     /// Tesisat elemanını kamera hedefine, kendi montaj yüksekliğinde cisim olarak ekler.
@@ -535,6 +599,8 @@ impl EvApp {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| self.preview_controls(ui));
             ui.add_space(4.0);
+            self.cad_panel(ui);
+            ui.add_space(4.0);
             egui::CollapsingHeader::new("Tesisat elemanı ekle").id_salt("mep_add").default_open(false).show(ui, |ui| {
                 ui.label(RichText::new("Elektrik, su, klima ve doğalgaz elemanı düzenlenebilir cisim olarak eklenir; gerçek yüksekliğinde durur.").small());
                 for cat in crate::mep::CATEGORIES {
@@ -734,9 +800,18 @@ impl EvApp {
     }
 
     pub(super) fn model_right(&mut self, ui: &mut egui::Ui) {
+        let mut only = self.modeler.icons_only;
+        ui.toggle_value(&mut only, "Yalnız ikon").on_hover_text("Açıksa düğme yazıları gizlenir; ipuçları fare üzerine gelince görünür.");
+        self.modeler.icons_only = only;
+        icons::set_compact(ui.ctx(), only);
+        self.model_right_inner(ui);
+        icons::set_compact(ui.ctx(), false);
+    }
+
+    fn model_right_inner(&mut self, ui: &mut egui::Ui) {
         egui::ScrollArea::vertical().show(ui, |ui| {
             if !self.modeler.message.is_empty() {
-                ui.label(RichText::new(&self.modeler.message).color(Color32::from_rgb(200, 120, 30)));
+                ui.label(RichText::new(&self.modeler.message).small().color(Color32::from_rgb(200, 120, 30)));
                 ui.separator();
             }
             if self.modeler.edit.is_some() {
@@ -746,7 +821,7 @@ impl EvApp {
             let unit = self.unit();
             let ids = self.modeler.selected.clone();
             let Some(first) = ids.first().copied() else {
-                ui.label("Bir cisim ekleyin veya görünümde tıklayarak seçin.");
+                ui.label(RichText::new("＋").heading()).on_hover_text("Bir cisim ekleyin veya görünümde tıklayarak seçin.");
                 return;
             };
             if ids.len() == 1 {
@@ -755,11 +830,11 @@ impl EvApp {
                 }
                 self.solid_material_panel(ui, first);
             } else {
-                ui.heading(format!("{} cisim seçili", ids.len()));
+                ui.label(RichText::new(format!("×{}", ids.len())).strong()).on_hover_text("Birden çok cisim seçili");
             }
             ui.separator();
             group(ui, "İşlemler", true, |ui| {
-            ui.horizontal_wrapped(|ui| {
+            ui.vertical(|ui| {
                 if self.tip(icons::button(ui, Icon::Duplicate, "Kopyala", "", false), keys::Cmd::Duplicate).clicked() {
                     self.model_duplicate();
                 }
@@ -777,7 +852,7 @@ impl EvApp {
             }
             });
             group(ui, "Konumlandır ve hizala", true, |ui| {
-            ui.horizontal_wrapped(|ui| {
+            ui.vertical(|ui| {
                 if self.tip(icons::button(ui, Icon::MDrop, "Zemine oturt", "", false), keys::Cmd::Drop).clicked() {
                     self.model_drop();
                 }
@@ -794,19 +869,19 @@ impl EvApp {
                 }
             });
             if ids.len() >= 2 {
-                ui.label(RichText::new("Hizala (ilk seçilene göre) · Min / Orta / Maks").small());
+                lbl(ui, RichText::new("Hizala (ilk seçilene göre) · Min / Orta / Maks").small());
                 for (axis, name) in [(0usize, "X"), (1, "Y"), (2, "Z")] {
                     ui.horizontal(|ui| {
                         ui.label(name);
                         for (mode, label) in [(0u8, "Min"), (1, "Orta"), (2, "Maks")] {
                             let ac = [[keys::Cmd::AlignXMin, keys::Cmd::AlignXMid, keys::Cmd::AlignXMax], [keys::Cmd::AlignYMin, keys::Cmd::AlignYMid, keys::Cmd::AlignYMax], [keys::Cmd::AlignZMin, keys::Cmd::AlignZMid, keys::Cmd::AlignZMax]][axis][mode as usize];
-                            let r = ui.small_button(label);
+                            let r = ui.small_button(pick(ui, match mode { 0 => "−", 1 => "•", _ => "+" }, label));
                             if self.tip(r, ac).clicked() {
                                 self.model_align(axis, mode);
                             }
                         }
                         let dc = [keys::Cmd::DistributeX, keys::Cmd::DistributeY, keys::Cmd::DistributeZ][axis];
-                        if ids.len() >= 3 && self.tip(ui.small_button("Eşit dağıt"), dc).clicked() {
+                        if ids.len() >= 3 && self.tip(ui.small_button(pick(ui, "≡", "Eşit dağıt")), dc).clicked() {
                             self.model_distribute(axis);
                         }
                     });
@@ -814,8 +889,8 @@ impl EvApp {
             }
             });
             group(ui, "Boolean", true, |ui| {
-            ui.label(RichText::new("En az iki cisim seçin. “Çıkar” ilk seçilenden diğerlerini çıkarır.").small());
-            ui.horizontal_wrapped(|ui| {
+            lbl(ui, RichText::new("En az iki cisim seçin. “Çıkar” ilk seçilenden diğerlerini çıkarır.").small());
+            ui.vertical(|ui| {
                 for op in BoolOp::ALL {
                     let bc = match op { BoolOp::Union => keys::Cmd::BoolUnion, BoolOp::Difference => keys::Cmd::BoolSubtract, BoolOp::Intersection => keys::Cmd::BoolIntersect };
                     if self.tip(icons::button_en(ui, bool_icon(op), op.label(), "", false, ids.len() >= 2), bc).clicked() {
@@ -830,11 +905,11 @@ impl EvApp {
             });
             group(ui, "Parçalara böl", false, |ui| {
             ui.horizontal(|ui| {
-                ui.label("Eksen");
+                lbl(ui, "Eksen");
                 for (i, a) in ["X", "Y", "Z"].iter().enumerate() {
                     ui.selectable_value(&mut self.modeler.split_axis, i, *a);
                 }
-                ui.add(egui::DragValue::new(&mut self.modeler.split_count).range(2..=20).suffix(" parça"));
+                { let c = icons::compact(ui); let d = egui::DragValue::new(&mut self.modeler.split_count).range(2..=20); ui.add(if c { d.prefix("n ") } else { d.suffix(" parça") }); }
             });
             self.length(ui, "Aradaki boşluk", |a| &mut a.modeler.split_gap, 0.0);
             if self.tip(icons::button(ui, Icon::MSplit, "Böl", "", false), keys::Cmd::Split).clicked() {
@@ -843,10 +918,10 @@ impl EvApp {
             });
             group(ui, "Dizi (çoğaltarak sırala)", false, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.modeler.array_mode, 0, "Doğrusal");
-                ui.selectable_value(&mut self.modeler.array_mode, 1, "Dairesel / açılı");
+                ui.selectable_value(&mut self.modeler.array_mode, 0, pick(ui, "—", "Doğrusal")).on_hover_text("Doğrusal");
+                ui.selectable_value(&mut self.modeler.array_mode, 1, pick(ui, "◯", "Dairesel / açılı")).on_hover_text("Dairesel / açılı");
             });
-            ui.add(egui::DragValue::new(&mut self.modeler.array_count).range(2..=50).suffix(" adet"));
+            { let c = icons::compact(ui); let d = egui::DragValue::new(&mut self.modeler.array_count).range(2..=50); ui.add(if c { d.prefix("n ") } else { d.suffix(" adet") }); }
             if self.modeler.array_mode == 0 {
                 ui.horizontal(|ui| {
                     for (i, a) in ["ΔX", "ΔY", "ΔZ"].iter().enumerate() {
@@ -855,27 +930,26 @@ impl EvApp {
                 });
             } else {
                 ui.horizontal(|ui| {
-                    ui.label("Dönme ekseni");
+                    lbl(ui, "Dönme ekseni");
                     for (i, a) in ["X", "Y", "Z"].iter().enumerate() {
                         ui.selectable_value(&mut self.modeler.array_axis, i, *a);
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Açı");
+                    lbl(ui, "Açı");
                     ui.add(egui::DragValue::new(&mut self.modeler.array_angle).range(-3600.0..=3600.0).suffix("°"));
-                    ui.checkbox(&mut self.modeler.array_per_step, "her kopya arası");
+                    chk(ui, &mut self.modeler.array_per_step, "her kopya arası");
                 });
-                ui.label(egui::RichText::new("Kapalıyken açı toplam süpürmedir (360° tam daire); açıksa her kopya bir öncekinden bu kadar döner.").small());
-                ui.horizontal(|ui| {
+                                ui.horizontal(|ui| {
                     for (i, a) in ["Mx", "My", "Mz"].iter().enumerate() {
                         unit_field(ui, unit, a, &mut self.modeler.array_center[i], -1e6);
                     }
                 });
                 ui.horizontal(|ui| {
-                    if ui.small_button("Merkez: orijin").clicked() {
+                    if ui.small_button(pick(ui, "0", "Merkez: orijin")).on_hover_text("Merkez: orijin").clicked() {
                         self.modeler.array_center = [0.0; 3];
                     }
-                    if ui.small_button("Merkez: seçim").clicked() {
+                    if ui.small_button(pick(ui, "▣", "Merkez: seçim")).on_hover_text("Merkez: seçim").clicked() {
                         let sel = self.selected_solids();
                         let bs: Vec<_> = sel.iter().filter_map(|s| s.bounds()).collect();
                         if !bs.is_empty() {
@@ -886,7 +960,7 @@ impl EvApp {
                         }
                     }
                 });
-                ui.checkbox(&mut self.modeler.array_rotate, "Kopyalar da dönsün");
+                chk(ui, &mut self.modeler.array_rotate, "Kopyalar da dönsün");
             }
             if self.tip(icons::button(ui, Icon::MArray, "Dizi oluştur", "", false), keys::Cmd::Array).clicked() {
                 self.model_array();
@@ -898,7 +972,7 @@ impl EvApp {
     /// Sahne: zemin ızgarası (veya ev) ve cisimler; seçililer turuncu.
     fn model_scene(&mut self) -> bool {
         let key = format!(
-            "{}|{:?}|{}|{}|{}|{}|{}|{}",
+            "{}|{:?}|{}|{}|{}|{}|{}|{}|{:?}",
             serde_json::to_string(&self.project.solids).unwrap_or_default(),
             self.modeler.selected,
             self.modeler.show_house,
@@ -906,7 +980,8 @@ impl EvApp {
             self.revision,
             self.floor,
             self.modeler.wire,
-            self.modeler.edges_on
+            self.modeler.edges_on,
+            (self.modeler.clip.on, self.modeler.clip.axis, self.modeler.clip.pos.to_bits(), self.modeler.clip.flip)
         );
         if self.modeler.scene.as_ref().is_some_and(|s| s.key == key) {
             return false;
@@ -938,7 +1013,10 @@ impl EvApp {
             let mut tris = Vec::new();
             let fins = s.poly_finishes();
             let world = s.transform(local);
+            let clip = self.modeler.clip;
             for (k, poly) in world.iter().enumerate() {
+                let Some(poly) = cad::clip_poly(poly, &clip) else { continue };
+                let poly = &poly;
                 let color = if selected { [((poly.color[0] as u32 + 255 * 2) / 3) as u8, ((poly.color[1] as u32 + 150 * 2) / 3) as u8, ((poly.color[2] as u32 + 30 * 2) / 3) as u8] } else { poly.color };
                 let pts: Vec<V3> = poly.pts.iter().map(|p| v3(p[0], p[1], p[2])).collect();
                 for i in 1..pts.len() - 1 {
@@ -951,8 +1029,20 @@ impl EvApp {
                     }
                 }
             }
+            if clip.on && mesh::is_closed(&mesh::triangles(&world)) {
+                for q in cad::section_caps(&world, &clip) {
+                    let pts: Vec<V3> = q.iter().map(|p| v3(p[0], p[1], p[2])).collect();
+                    for i in 1..pts.len() - 1 {
+                        tris.push([pts[0], pts[i], pts[i + 1]]);
+                    }
+                    if !wire {
+                        scene.polygon(&pts, if self.dark { [176, 110, 100] } else { [222, 128, 112] }, 255);
+                    }
+                }
+            }
             if self.modeler.edges_on || wire {
-                feature_lines(&world, threshold, s.id, &mut lines);
+                let cut: Vec<Poly> = world.iter().filter_map(|p| cad::clip_poly(p, &clip)).collect();
+                feature_lines(&cut, threshold, s.id, &mut lines);
             }
             picks.push((s.id, tris));
         }
@@ -996,6 +1086,7 @@ impl EvApp {
     fn model_toolbar(&mut self, ui: &mut egui::Ui, cam: &mut Camera) {
         // Dar pencerede düğme metinleri satır kırıp sıkışmasın.
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+        // Simgeler ekran genişliğine göre tek ya da iki şeride dizilir.
         ui.horizontal_wrapped(|ui| {
             for t in Tool3::ALL {
                 let cmd = match t {
@@ -1004,36 +1095,38 @@ impl EvApp {
                     Tool3::Rotate => keys::Cmd::ToolRotate,
                     Tool3::Scale => keys::Cmd::ToolScale,
                 };
-                if self.tip(icons::button(ui, tool3_icon(t), t.label(), "", self.modeler.tool == t), cmd).clicked() {
+                if self.tip(icons::button(ui, tool3_icon(t), "", "", self.modeler.tool == t), cmd).clicked() {
                     self.modeler.tool = t;
                 }
             }
             ui.separator();
             let editing = self.modeler.edit.is_some();
-            if self.tip(icons::button(ui, Icon::MEdit, "Düzenle", "", editing), keys::Cmd::EditToggle).clicked() {
+            if self.tip(icons::button(ui, Icon::MEdit, "", "", editing), keys::Cmd::EditToggle).clicked() {
                 self.model_toggle_edit();
             }
             if editing {
                 let current = self.modeler.edit.as_ref().map(|e| e.sub);
                 for s in Sub::ALL {
-                    if self.tip(icons::button(ui, sub_icon(s), s.label(), "", current == Some(s)), match s { Sub::Vert => keys::Cmd::SubVert, Sub::Edge => keys::Cmd::SubEdge, Sub::Face => keys::Cmd::SubFace }).clicked() {
+                    if self.tip(icons::button(ui, sub_icon(s), "", "", current == Some(s)), match s { Sub::Vert => keys::Cmd::SubVert, Sub::Edge => keys::Cmd::SubEdge, Sub::Face => keys::Cmd::SubFace }).clicked() {
                         self.edit_set_sub(s);
                     }
                 }
             } else {
-                let r = ui.checkbox(&mut self.modeler.pivot_origin, "Köken etrafında");
+                let r = ui.selectable_label(self.modeler.pivot_origin, "Köken");
+                if r.clicked() {
+                    self.modeler.pivot_origin = !self.modeler.pivot_origin;
+                }
                 self.tip(r, keys::Cmd::PivotOrigin);
             }
-        });
-        ui.horizontal_wrapped(|ui| {
+            ui.separator();
             let current = StdView::of(cam).or(if cam.ortho { None } else { Some(StdView::Persp) });
             for v in StdView::ALL {
                 let vc = match v { StdView::Persp => keys::Cmd::ViewPersp, StdView::Front => keys::Cmd::ViewFront, StdView::Back => keys::Cmd::ViewBack, StdView::Left => keys::Cmd::ViewLeft, StdView::Right => keys::Cmd::ViewRight, StdView::Top => keys::Cmd::ViewTop, StdView::Bottom => keys::Cmd::ViewBottom };
-                if self.tip(icons::button(ui, view_icon(v), v.label(), "", current == Some(v)), vc).clicked() {
+                if self.tip(icons::button(ui, view_icon(v), "", "", current == Some(v)), vc).clicked() {
                     v.apply(cam);
                 }
             }
-            if self.tip(icons::button(ui, Icon::MOrtho, "Ortografik", "", cam.ortho), keys::Cmd::ToggleOrtho).clicked() {
+            if self.tip(icons::button(ui, Icon::MOrtho, "", "", cam.ortho), keys::Cmd::ToggleOrtho).clicked() {
                 cam.ortho = !cam.ortho;
             }
             if self.tip(icons::button(ui, Icon::MZoomOut, "", "", false), keys::Cmd::ZoomOut).clicked() {
@@ -1042,33 +1135,38 @@ impl EvApp {
             if self.tip(icons::button(ui, Icon::MZoomIn, "", "", false), keys::Cmd::ZoomIn).clicked() {
                 cam.dist = (cam.dist / 1.25).clamp(min_dist(cam.ortho), 300_000.0);
             }
-            if self.tip(icons::button(ui, Icon::Fit, "Tümünü sığdır", "", false), keys::Cmd::FitAll).clicked() {
+            if self.tip(icons::button(ui, Icon::Fit, "", "", false), keys::Cmd::FitAll).clicked() {
                 *cam = self.fit_camera(*cam, false);
             }
-            if self.tip(icons::button_en(ui, Icon::MFocus, &self.modeler.keys.hint("Seçime odaklan", keys::Cmd::FocusSelection), "", false, !self.modeler.selected.is_empty()), keys::Cmd::FocusSelection).clicked() {
+            if self.tip(icons::button_en(ui, Icon::MFocus, "", "", false, !self.modeler.selected.is_empty()), keys::Cmd::FocusSelection).clicked() {
                 *cam = self.fit_camera(*cam, true);
             }
             ui.separator();
-            if self.tip(icons::button(ui, Icon::MShaded, "Gölgeli", "", !self.modeler.wire), keys::Cmd::ShadedMode).clicked() {
+            if self.tip(icons::button(ui, Icon::MShaded, "", "", !self.modeler.wire), keys::Cmd::ShadedMode).clicked() {
                 self.modeler.wire = false;
             }
-            if self.tip(icons::button(ui, Icon::MWire, "Tel kafes", "", self.modeler.wire), keys::Cmd::WireMode).clicked() {
+            if self.tip(icons::button(ui, Icon::MWire, "", "", self.modeler.wire), keys::Cmd::WireMode).clicked() {
                 self.modeler.wire = true;
             }
-            if self.tip(icons::button(ui, Icon::MEdges, "Kenarlar", "", self.modeler.edges_on), keys::Cmd::EdgesToggle).clicked() {
+            if self.tip(icons::button(ui, Icon::MEdges, "", "", self.modeler.edges_on), keys::Cmd::EdgesToggle).clicked() {
                 self.modeler.edges_on = !self.modeler.edges_on;
             }
             for (i, (name, tip)) in [("YZ", "Sol-sağ ızgarası (X eksenine dik düzlem)"), ("XZ", "Ön-arka ızgarası (Y eksenine dik düzlem)"), ("XY", "Üst-alt (zemin) ızgarası (Z eksenine dik düzlem)")].into_iter().enumerate() {
                 let on = self.modeler.grid_planes[i];
-                if ui.selectable_label(on, format!("Izgara {name}")).on_hover_text(tip).clicked() {
+                if ui.selectable_label(on, name).on_hover_text(format!("Izgara {name}: {tip}")).clicked() {
                     self.modeler.grid_planes[i] = !on;
                 }
             }
-            if self.tip(icons::button(ui, Icon::MAxes, "Eksenler", "", self.modeler.axes_on), keys::Cmd::AxesToggle).clicked() {
+            self.grid_style_ui(ui, true);
+            if icons::button(ui, Icon::Dimension, "", "", self.modeler.measure_on).on_hover_text("Ölçüm aracı: köşe/orta noktaya tıklayarak mesafe ve açı ölç (sol panel: Ölçüm, kesit ve bilgi)").clicked() {
+                self.modeler.measure_on = !self.modeler.measure_on;
+                self.modeler.measure_pts.clear();
+            }
+            if self.tip(icons::button(ui, Icon::MAxes, "", "", self.modeler.axes_on), keys::Cmd::AxesToggle).clicked() {
                 self.modeler.axes_on = !self.modeler.axes_on;
             }
             ui.separator();
-            if self.tip(icons::button(ui, Icon::Help, "Kısayollar", "", self.modeler.key_editor.open), keys::Cmd::ShortcutEditor).clicked() {
+            if self.tip(icons::button(ui, Icon::Help, "", "", self.modeler.key_editor.open), keys::Cmd::ShortcutEditor).clicked() {
                 self.modeler.key_editor.open = !self.modeler.key_editor.open;
             }
         });
@@ -1200,7 +1298,7 @@ impl EvApp {
 
         if response.drag_started_by(PointerButton::Primary) {
             let press = ui.input(|i| i.pointer.press_origin());
-            if let Some(p) = press.filter(|_| !alt) {
+            if let Some(p) = press.filter(|_| !alt && !self.modeler.measure_on) {
                 if let Some((g, h)) = gizmo.and_then(|g| g.hit(&view, p).map(|h| (g, h))) {
                     let grab = view::begin_grab(&view, &g, h, p);
                     self.begin_gizmo_drag(grab);
@@ -1222,7 +1320,17 @@ impl EvApp {
         let d = response.drag_delta();
         let mut label = None;
         if let Some((grab, snap)) = self.modeler.gdrag.clone() {
-            if let Some(x) = response.interact_pointer_pos().and_then(|p| view::grab_xform(&view, &grab, p, snap_step)) {
+            if let Some(mut x) = response.interact_pointer_pos().and_then(|p| view::grab_xform(&view, &grab, p, snap_step)) {
+                self.modeler.snap_marker = None;
+                if let (Xform::Move(d), GSnap::Objects(list), true) = (&mut x, &snap, self.project.settings.object_snap && !alt) {
+                    let len = csg::len(*d);
+                    let axis = (len > 1e-6).then(|| csg::mul(*d, 1.0 / len)).filter(|u| u.iter().filter(|c| c.abs() > 1e-6).count() == 1);
+                    let shifts: Vec<(u64, P3)> = list.iter().filter_map(|(id, pos0, _, _)| self.project.solids.iter().find(|s| s.id == *id).map(|s| (*id, csg::sub(csg::add(*pos0, *d), s.pos)))).collect();
+                    if let Some((adj, target, label)) = self.cad_object_snap(&view, &shifts, axis.is_none(), axis) {
+                        *d = csg::add(*d, adj);
+                        self.modeler.snap_marker = Some((target, label));
+                    }
+                }
                 self.apply_gizmo(&grab, &snap, &x);
                 label = Some(view::xform_label(&x, self.unit()));
             }
@@ -1241,7 +1349,19 @@ impl EvApp {
             }
         } else if let Some((start, z, from)) = self.modeler.drag.clone() {
             if let Some(now) = response.interact_pointer_pos().and_then(|p| ground(&view, p, z)) {
-                let (dx, dy) = (self.snap(now.0 - from.0), self.snap(now.1 - from.1));
+                let (mut dx, mut dy) = (self.snap(now.0 - from.0), self.snap(now.1 - from.1));
+                self.modeler.snap_marker = None;
+                if self.project.settings.object_snap && !alt {
+                    let shifts: Vec<(u64, P3)> = start
+                        .iter()
+                        .filter_map(|(id, pos)| self.project.solids.iter().find(|s| s.id == *id).map(|s| (*id, [pos[0] + dx - s.pos[0], pos[1] + dy - s.pos[1], 0.0])))
+                        .collect();
+                    if let Some((adj, target, label)) = self.cad_object_snap(&view, &shifts, true, None) {
+                        dx += adj[0];
+                        dy += adj[1];
+                        self.modeler.snap_marker = Some((target, label));
+                    }
+                }
                 for (id, pos) in start {
                     if let Some(s) = self.project.solids.iter_mut().find(|s| s.id == id) {
                         s.pos = [pos[0] + dx, pos[1] + dy, pos[2]];
@@ -1250,6 +1370,7 @@ impl EvApp {
             }
             if response.drag_stopped() {
                 self.modeler.drag = None;
+                self.modeler.snap_marker = None;
             }
         } else if response.dragged_by(PointerButton::Primary) || (response.dragged_by(PointerButton::Middle) && !modifiers.shift) {
             cam.yaw += d.x as f64 * 0.007;
@@ -1314,7 +1435,9 @@ impl EvApp {
                 self.modeler.camera = Some(c);
             } else if hover_handle.is_none() {
                 if let Some(p) = p {
-                    if self.modeler.edit.is_some() && self.modeler.cut_mode {
+                    if self.modeler.measure_on {
+                        self.cad_measure_click(&view, p);
+                    } else if self.modeler.edit.is_some() && self.modeler.cut_mode {
                         self.edit_cut_click(&view, p);
                     } else if self.modeler.edit.is_some() {
                         self.edit_click(&view, p, multi, alt, modifiers.command);
@@ -1348,6 +1471,11 @@ impl EvApp {
         }
         let painter = painter.with_clip_rect(rect);
         let ink = if dark { Color32::from_rgb(210, 216, 228) } else { Color32::from_rgb(30, 34, 44) };
+
+        if self.modeler.drag.is_none() && self.modeler.gdrag.is_none() {
+            self.modeler.snap_marker = None;
+        }
+        self.cad_overlay(&painter, &view, pointer);
 
         // Eksenler.
         if self.modeler.axes_on {
@@ -1401,7 +1529,7 @@ impl EvApp {
                     let facing = view.cam.ortho && fwd[normal].abs() > 0.99;
                     if self.modeler.grid_planes[normal] || facing {
                         let at = if normal == 2 { self.floor_z() } else { 0.0 };
-                        draw_infinite_grid(&painter, &view, normal, at, self.dark, &grid_visible);
+                        draw_infinite_grid(&painter, &view, normal, at, self.dark, self.project.settings.grid_color, self.project.settings.grid_opacity, &grid_visible);
                     }
                 }
             }
@@ -1504,11 +1632,19 @@ fn feature_lines(world: &[Poly], threshold_cos: f64, solid: u64, out: &mut Vec<L
 }
 
 pub(super) fn unit_field(ui: &mut egui::Ui, unit: crate::project::Unit, label: &str, mm: &mut f64, min: f64) {
+    let compact = icons::compact(ui);
     ui.horizontal(|ui| {
-        ui.label(label);
+        // Yalnız simge kipinde uzun etiketler araç ipucuna gider; kısa (ΔX, X…) etiketler kalır.
+        if !compact || label.chars().count() <= 3 {
+            ui.label(label);
+        }
         let mut v = unit.from_mm(*mm);
         let max = unit.from_mm(1e6);
-        if ui.add(egui::DragValue::new(&mut v).speed(unit.from_mm(5.0)).range(unit.from_mm(min)..=max).suffix(format!(" {}", unit.label()))).changed() {
+        let mut r = ui.add(egui::DragValue::new(&mut v).speed(unit.from_mm(5.0)).range(unit.from_mm(min)..=max).suffix(format!(" {}", unit.label())));
+        if compact && label.chars().count() > 3 {
+            r = r.on_hover_text(label);
+        }
+        if r.changed() {
             *mm = unit.to_mm(v);
         }
     });
@@ -1535,18 +1671,85 @@ impl EvApp {
 }
 
 /// Sağ paneldeki katlanabilir araç grubu; açık/kapalı durumu hatırlanır.
+/// Yalnız simge kipinde etiket gösterilmez (açıklama ilgili denetimin araç ipucundadır).
+pub(super) fn lbl(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>) {
+    if !icons::compact(ui) {
+        ui.label(text);
+    }
+}
+
+/// Bölüm başlığı (yalnız simge kipinde gizli).
+pub(super) fn head(ui: &mut egui::Ui, text: &str) {
+    if !icons::compact(ui) {
+        ui.strong(text);
+    }
+}
+
+/// Yalnız simge kipinde kısa, değilse uzun yazı.
+pub(super) fn pick<'a>(ui: &egui::Ui, short: &'a str, long: &'a str) -> &'a str {
+    if icons::compact(ui) { short } else { long }
+}
+
+/// Yalnız simge kipinde onay kutusu etiketsizdir; etiket araç ipucuna gider.
+pub(super) fn chk(ui: &mut egui::Ui, value: &mut bool, text: &str) -> egui::Response {
+    if icons::compact(ui) {
+        ui.checkbox(value, "").on_hover_text(text)
+    } else {
+        ui.checkbox(value, text)
+    }
+}
+
+/// Düğme: yalnız simge kipinde simge, değilse simge + yazı; tıklandı mı döner.
+pub(super) fn ibtn(ui: &mut egui::Ui, icon: Icon, tip: &str, enabled: bool) -> bool {
+    let short = tip.split([':', '(']).next().unwrap_or(tip).trim();
+    icons::button_en(ui, icon, short, "", false, enabled).on_hover_text(tip).clicked()
+}
+
+fn group_icon(title: &str) -> Icon {
+    match title {
+        "İşlemler" | "Seçilen öğe işlemleri" => Icon::MEdit,
+        "Konumlandır ve hizala" => Icon::MCenter,
+        "Boolean" => Icon::MUnion,
+        "Parçalara böl" => Icon::MSplit,
+        "Dizi (çoğaltarak sırala)" => Icon::MArray,
+        "Orantılı düzenleme" => Icon::MFocus,
+        "Ağ araçları" | "Yüz araçları" | "Köşe araçları" => Icon::MEdit,
+        "Spin (döndürerek yüzey)" => Icon::Rotate,
+        t if t.starts_with("Multires") => Icon::MSubdivide,
+        "Cisim değiştiricileri" => Icon::MMirror,
+        "Seçimi dönüştür (sayısal)" => Icon::MMove,
+        t if t.contains("alzeme") => Icon::MShaded,
+        "Boyutlar" | "Konum / döndürme / ölçek" => Icon::Ruler,
+        _ => Icon::Info,
+    }
+}
+
 pub(super) fn group<R>(ui: &mut egui::Ui, title: &str, open: bool, add: impl FnOnce(&mut egui::Ui) -> R) {
+    if icons::compact(ui) {
+        // Başlık yerine simge: tıklayınca bölüm açılır/kapanır.
+        let id = egui::Id::new(("mgroup_c", title));
+        let mut is_open = ui.data_mut(|d| *d.get_persisted_mut_or_insert_with(id, || open));
+        ui.separator();
+        if icons::button(ui, group_icon(title), "", "", is_open).on_hover_text(title).clicked() {
+            is_open = !is_open;
+            ui.data_mut(|d| d.insert_persisted(id, is_open));
+        }
+        if is_open {
+            add(ui);
+        }
+        return;
+    }
     egui::CollapsingHeader::new(RichText::new(title).strong()).id_salt(("mgroup", title)).default_open(open).show(ui, add);
 }
 
 fn solid_properties(ui: &mut egui::Ui, unit: crate::project::Unit, s: &mut Solid) {
     ui.heading(s.shape.label());
     ui.horizontal(|ui| {
-        ui.label("Ad");
+        lbl(ui, "Ad");
         ui.text_edit_singleline(&mut s.name);
     });
     ui.horizontal(|ui| {
-        ui.label("Renk");
+        lbl(ui, "Renk");
         egui::color_picker::color_edit_button_srgb(ui, &mut s.color);
         for c in COLORS {
             if ui.add(egui::Button::new("  ").fill(Color32::from_rgb(c[0], c[1], c[2]))).clicked() {
@@ -1556,10 +1759,10 @@ fn solid_properties(ui: &mut egui::Ui, unit: crate::project::Unit, s: &mut Solid
     });
     let bevel_fields = |ui: &mut egui::Ui, bevel: &mut f64, segments: &mut u32| {
         ui.add_space(2.0);
-        ui.label(RichText::new("Pah / yuvarlatma (bevel)").italics());
+        lbl(ui, RichText::new("Pah / yuvarlatma (bevel)").italics());
         unit_field(ui, unit, "Miktar", bevel, 0.0);
-        ui.add(egui::Slider::new(segments, 1..=8).text("dilim"));
-        ui.label(RichText::new("1 dilim düz pah, fazlası yuvarlatır.").small());
+        ui.add(egui::Slider::new(segments, 1..=8).text(pick(ui, "▫", "dilim")));
+        lbl(ui, RichText::new("1 dilim düz pah, fazlası yuvarlatır.").small());
     };
     group(ui, "Boyutlar", true, |ui| match &mut s.shape {
         Shape::Box { w, d, h, bevel, segments } => {
@@ -1571,24 +1774,24 @@ fn solid_properties(ui: &mut egui::Ui, unit: crate::project::Unit, s: &mut Solid
         Shape::Cylinder { r, h, sides, bevel, segments } => {
             unit_field(ui, unit, "Yarıçap", r, 1.0);
             unit_field(ui, unit, "Yükseklik", h, 1.0);
-            ui.add(egui::Slider::new(sides, 3..=64).text("kenar sayısı"));
+            ui.add(egui::Slider::new(sides, 3..=64).text(pick(ui, "⬡", "kenar sayısı")));
             bevel_fields(ui, bevel, segments);
         }
         Shape::Cone { r, r_top, h, sides, bevel, segments } => {
             unit_field(ui, unit, "Alt yarıçap", r, 1.0);
             unit_field(ui, unit, "Üst yarıçap", r_top, 0.0);
             unit_field(ui, unit, "Yükseklik", h, 1.0);
-            ui.add(egui::Slider::new(sides, 3..=64).text("kenar sayısı"));
+            ui.add(egui::Slider::new(sides, 3..=64).text(pick(ui, "⬡", "kenar sayısı")));
             bevel_fields(ui, bevel, segments);
         }
         Shape::Sphere { r, sides } => {
             unit_field(ui, unit, "Yarıçap", r, 1.0);
-            ui.add(egui::Slider::new(sides, 8..=48).text("pürüzsüzlük"));
+            ui.add(egui::Slider::new(sides, 8..=48).text(pick(ui, "◯", "pürüzsüzlük")));
         }
         Shape::Torus { r, tube, sides } => {
             unit_field(ui, unit, "Halka yarıçapı", r, 10.0);
             unit_field(ui, unit, "Kesit yarıçapı", tube, 1.0);
-            ui.add(egui::Slider::new(sides, 8..=64).text("pürüzsüzlük"));
+            ui.add(egui::Slider::new(sides, 8..=64).text(pick(ui, "◯", "pürüzsüzlük")));
         }
         Shape::Extrude { h, bevel, segments, .. } => {
             unit_field(ui, unit, "Yükseklik", h, 1.0);
@@ -1602,21 +1805,21 @@ fn solid_properties(ui: &mut egui::Ui, unit: crate::project::Unit, s: &mut Solid
         }
     });
     group(ui, "Konum / döndürme / ölçek", true, |ui| {
-    ui.label("Konum");
+    lbl(ui, "Konum");
     unit_field(ui, unit, "X", &mut s.pos[0], -1e6);
     // Plandaki gibi Y yukarı yönde artar.
     let mut y = 0.0 - s.pos[1];
     unit_field(ui, unit, "Y", &mut y, -1e6);
     s.pos[1] = -y;
     unit_field(ui, unit, "Z (yükseklik)", &mut s.pos[2], -1e6);
-    ui.label("Döndürme");
+    lbl(ui, "Döndürme");
     ui.horizontal(|ui| {
         for (i, a) in ["X", "Y", "Z"].iter().enumerate() {
             ui.label(*a);
             ui.add(egui::DragValue::new(&mut s.rot[i]).range(-360.0..=360.0).suffix("°"));
         }
     });
-    ui.label("Ölçek");
+    lbl(ui, "Ölçek");
     ui.horizontal(|ui| {
         for (i, a) in ["X", "Y", "Z"].iter().enumerate() {
             ui.label(*a);
@@ -1644,7 +1847,9 @@ fn min_dist(ortho: bool) -> f64 {
 }
 
 /// `normal`: ızgara düzleminin normal ekseni (0=X → YZ düzlemi, 1=Y → XZ düzlemi, 2=Z → XY zemin); `z` o eksendeki konum.
-fn draw_infinite_grid(painter: &egui::Painter, view: &View, normal: usize, z: f64, dark: bool, visible_at: &dyn Fn(P3) -> bool) {
+/// Izgara hiçbir zaman kaybolmaz: cisimlerin arkasında kalan kısım soluk (x-ışını) çizilir.
+fn draw_infinite_grid(painter: &egui::Painter, view: &View, normal: usize, z: f64, dark: bool, tint: Option<[u8; 3]>, opacity: f32, visible_at: &dyn Fn(P3) -> bool) {
+    let opacity = opacity.clamp(0.05, 1.0);
     let (au, av) = match normal {
         0 => (1usize, 2usize),
         1 => (0, 2),
@@ -1666,7 +1871,11 @@ fn draw_infinite_grid(painter: &egui::Painter, view: &View, normal: usize, z: f6
     let fwd = view.fwd();
     let kz = view.k();
     let mm_local = |p: P3| -> f64 { if ortho { 1.0 / kz } else { csg::dot(csg::sub(p, eye), fwd).max(NEAR) / focal } };
-    let (base, accent) = if dark { ([170u8, 180, 200], [215u8, 225, 245]) } else { ([95u8, 100, 112], [55u8, 60, 72]) };
+    let (base, accent) = match tint {
+        Some(c) => (c, [c[0].saturating_add(40), c[1].saturating_add(40), c[2].saturating_add(40)]),
+        None if dark => ([170u8, 180, 200], [215u8, 225, 245]),
+        None => ([95u8, 100, 112], [55u8, 60, 72]),
+    };
     // Ekranın zemin üzerindeki görünen alanı.
     let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
     let mut mm_near = f64::MAX;
@@ -1792,14 +2001,14 @@ fn draw_infinite_grid(painter: &egui::Painter, view: &View, normal: usize, z: f6
                         continue;
                     }
                     let c = if origin { accent } else { base };
-                    let col = Color32::from_rgba_unmultiplied(c[0], c[1], c[2], (a * if origin { 215.0 } else { 120.0 }) as u8);
+                    let col = Color32::from_rgba_unmultiplied(c[0], c[1], c[2], (a * opacity * if origin { 215.0 } else { 120.0 }) as u8);
                     let stroke = egui::Stroke::new(if origin { 1.4_f32 } else { 1.0 }, col);
+                    let hidden = egui::Stroke::new(stroke.width, col.gamma_multiply(0.22));
+                    let pick = |vis: bool| if vis { stroke } else { hidden };
                     // Uzun parçalar tek örnekle değil, parça parça gizlenir/gösterilir.
                     let long = (p1 - p0).length() > 60.0;
                     if !long {
-                        if visible_at(mid) {
-                            painter.line_segment([p0, p1], stroke);
-                        }
+                        painter.line_segment([p0, p1], pick(visible_at(mid)));
                         continue;
                     }
                     const PARTS: usize = 12;
@@ -1807,9 +2016,7 @@ fn draw_infinite_grid(painter: &egui::Painter, view: &View, normal: usize, z: f6
                         let (ua2, ub2) = (ua + (ub - ua) * q as f64 / PARTS as f64, ua + (ub - ua) * (q + 1) as f64 / PARTS as f64);
                         let (ta2, tb2) = (t0 + (t1 - t0) * ua2, t0 + (t1 - t0) * ub2);
                         let (Some((s0, _)), Some((s1, _))) = (view.project(mk(ta2)), view.project(mk(tb2))) else { continue };
-                        if visible_at(mk((ta2 + tb2) * 0.5)) {
-                            painter.line_segment([s0, s1], stroke);
-                        }
+                        painter.line_segment([s0, s1], pick(visible_at(mk((ta2 + tb2) * 0.5))));
                     }
                 }
             }
@@ -1871,7 +2078,7 @@ mod grid_tests {
             egui::CentralPanel::default().show(ctx, |ui| {
                 let painter = ui.painter().clone();
                 let view = View { cam, rect };
-                draw_infinite_grid(&painter, &view, normal, 0.0, false, &|_| true);
+                draw_infinite_grid(&painter, &view, normal, 0.0, false, None, 1.0, &|_| true);
             });
         });
         for s in &out.shapes {
@@ -1882,6 +2089,31 @@ mod grid_tests {
             }
         }
         n
+    }
+
+    #[test]
+    fn izgara_rengi_degisir_ve_gizli_kisim_solar_kaybolmaz() {
+        let cam = Camera { target: v3(0.0, 0.0, 0.0), yaw: -0.6, pitch: 0.55, dist: 9000.0, walk: false, ortho: false };
+        let run = |tint: Option<[u8; 3]>, vis: bool| {
+            let ctx = egui::Context::default();
+            let rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 600.0));
+            let out = ctx.run(egui::RawInput { screen_rect: Some(rect), ..Default::default() }, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let view = View { cam, rect };
+                    draw_infinite_grid(&ui.painter().clone(), &view, 2, 0.0, false, tint, 1.0, &move |_| vis);
+                });
+            });
+            out.shapes
+                .iter()
+                .filter_map(|s| if let egui::epaint::Shape::LineSegment { stroke, .. } = &s.shape { Some(stroke.color) } else { None })
+                .collect::<Vec<_>>()
+        };
+        let shown = run(Some([200, 30, 30]), true);
+        let hidden = run(Some([200, 30, 30]), false);
+        assert!(!shown.is_empty() && shown.len() == hidden.len(), "gizli kısım da çizilmeli");
+        assert!(shown.iter().all(|c| c.r() > c.g()), "özel renk uygulanmalı");
+        let max_a = |v: &Vec<egui::Color32>| v.iter().map(|c| c.a()).max().unwrap();
+        assert!(max_a(&hidden) < max_a(&shown), "gizli kısım daha soluk olmalı");
     }
 
     #[test]

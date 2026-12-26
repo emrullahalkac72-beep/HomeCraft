@@ -10,6 +10,24 @@ use eframe::egui::{self, Color32, Pos2, Rect, RichText, Stroke};
 use std::collections::{BTreeSet, HashSet};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum VTool {
+    Smooth,
+    Flatten,
+    Spherify,
+    Fatten,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MrAct {
+    Enable,
+    Add,
+    Goto(u32),
+    Reset,
+    Trim,
+    Apply,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Sub {
     Vert,
     Edge,
@@ -180,6 +198,12 @@ impl EvApp {
         if let Shape::Mesh(m) = &mut self.project.solids[i].shape {
             let old = m.clone();
             message = f(m, &mut edit);
+            if let Some(note) = m.multires_sync() {
+                message = Some(match message {
+                    Some(x) => format!("{x} {note}"),
+                    None => note,
+                });
+            }
             // Yüz malzemeleri, işlemin değiştirdiği yüz yapısına taşınır (işlem kendisi atadıysa dokunulmaz).
             if m.face_finish == old.face_finish {
                 m.inherit_finish(&old);
@@ -524,19 +548,147 @@ impl EvApp {
     }
 
     pub fn edit_bevel(&mut self, w: f64) {
+        let segs = self.modeler.bevel_segments.max(1);
         self.edit_apply(|m, e| {
             let sel: Vec<(u32, u32)> = e.edges.iter().copied().collect();
-            let (done, skipped, made) = m.bevel_edges(&sel, w);
+            let (done, skipped, made) = m.bevel_edges_seg(&sel, w, segs);
             e.clear();
             e.faces = made.into_iter().collect();
             e.sub = Sub::Face;
             Some(if done == 0 {
-                "Pah kırılamadı: kenarın iki ucu da tam 3 yüze bağlı olmalı ve kenarlar köşe paylaşmamalı.".to_string()
+                "Pah kırılamadı: kenarın iki ucu da en az 3 yüze bağlı olmalı ve kenarlar köşe paylaşmamalı.".to_string()
             } else if skipped > 0 {
                 format!("{done} kenar pahlandı, {skipped} kenar atlandı.")
             } else {
                 format!("{done} kenar pahlandı.")
             })
+        });
+    }
+
+    /// Her seçili yüzü kendi normali boyunca çıkarır (yüzler birbirine bağlanmaz).
+    pub fn edit_extrude_normals(&mut self, dist: f64) {
+        self.edit_apply(|m, e| {
+            let sel: Vec<usize> = e.faces.iter().copied().collect();
+            e.faces = m.extrude_faces_individual(&sel, dist).into_iter().collect();
+            Some(format!("{} yüz normali boyunca çıkarıldı.", e.faces.len()))
+        });
+    }
+
+    /// Seçili kenarları komşu yüzler boyunca kaydırır (`t` işareti tarafı seçer).
+    pub fn edit_slide_edges(&mut self, t: f64) {
+        self.edit_apply(|m, e| {
+            let sel: Vec<Edge> = e.edges.iter().copied().collect();
+            let n = m.slide_edges(&sel, t);
+            Some(if n == 0 { "Kenar kaydırılamadı (kenar seçin; kaydırma oranı 0 olmamalı).".to_string() } else { format!("{n} köşe kaydırıldı.") })
+        });
+    }
+
+    /// Seçili köşeleri seçilen komşu kenarları boyunca kaydırır.
+    pub fn edit_slide_verts(&mut self, pick: usize, t: f64) {
+        self.edit_apply(|m, e| {
+            let sel: Vec<u32> = e.verts.iter().copied().collect();
+            let n = m.slide_vertices(&sel, pick, t);
+            Some(if n == 0 { "Köşe kaydırılamadı (köşe seçin).".to_string() } else { format!("{n} köşe kaydırıldı.") })
+        });
+    }
+
+    /// Multires işlemi uygular; seçim silinir (köşe numaraları değişir).
+    pub fn edit_multires(&mut self, act: MrAct) {
+        self.edit_apply(|m, e| {
+            e.clear();
+            Some(match act {
+                MrAct::Enable => {
+                    m.multires_enable();
+                    "Multires açıldı (seviye 0). Seviye ekleyerek ayrıntı verebilirsiniz.".to_string()
+                }
+                MrAct::Add => match m.multires_add_level() {
+                    Ok(l) => format!("Multires seviye {l} eklendi ({} yüz).", m.faces.len()),
+                    Err(x) => x,
+                },
+                MrAct::Goto(l) => match m.multires_goto(l) {
+                    Ok(()) => format!("Multires seviye {l}: {} yüz.", m.faces.len()),
+                    Err(x) => x,
+                },
+                MrAct::Reset => match m.multires_reset_level() {
+                    Ok(()) => "Seviyedeki ayrıntı silindi.".to_string(),
+                    Err(x) => x,
+                },
+                MrAct::Trim => match m.multires_trim() {
+                    Ok(()) => "Üst seviyeler silindi.".to_string(),
+                    Err(x) => x,
+                },
+                MrAct::Apply => {
+                    m.multires_apply();
+                    format!("Multires uygulandı: ağ kalıcı oldu ({} yüz).", m.faces.len())
+                }
+            })
+        });
+    }
+
+    /// Seçimi bir halka büyütür ya da küçültür.
+    pub fn edit_grow(&mut self, grow: bool) {
+        let Some(i) = self.edit_index() else { return };
+        let Shape::Mesh(m) = &self.project.solids[i].shape else { return };
+        let Some(e) = self.modeler.edit.as_mut() else { return };
+        match e.sub {
+            Sub::Vert => e.verts = m.grow_verts(&e.verts, grow),
+            Sub::Edge => e.edges = m.grow_edges(&e.edges, grow),
+            Sub::Face => e.faces = m.grow_faces(&e.faces, grow),
+        }
+    }
+
+    pub fn edit_weld(&mut self, d: f64) {
+        self.edit_apply(|m, e| {
+            let n = m.weld_by_distance(d);
+            e.clear();
+            Some(if n == 0 { "Birleştirilecek yakın köşe bulunamadı.".to_string() } else { format!("{n} köşe birleştirildi.") })
+        });
+    }
+
+    pub fn edit_recalc_normals(&mut self) {
+        self.edit_apply(|m, _| {
+            let n = m.recalc_normals_outside();
+            Some(if n == 0 { "Yüz yönleri zaten tutarlı ve dışa bakıyor.".to_string() } else { format!("{n} yüzün yönü düzeltildi.") })
+        });
+    }
+
+    pub fn edit_fill_holes(&mut self) {
+        self.edit_apply(|m, e| {
+            let n = m.fill_holes();
+            e.clear();
+            Some(if n == 0 { "Doldurulacak delik yok.".to_string() } else { format!("{n} delik dolduruldu.") })
+        });
+    }
+
+    pub fn edit_poke(&mut self, offset: f64) {
+        self.edit_apply(|m, e| {
+            let sel: Vec<usize> = e.faces.iter().copied().collect();
+            let out = m.poke_faces(&sel, offset);
+            e.faces = out.iter().copied().collect();
+            Some(format!("{} yüz delindi (merkezden üçgenlendi).", sel.len()))
+        });
+    }
+
+    pub fn edit_triangulate(&mut self) {
+        self.edit_apply(|m, e| {
+            let sel: Vec<usize> = e.faces.iter().copied().collect();
+            let out = m.triangulate_faces(&sel);
+            e.faces = out.into_iter().collect();
+            Some(format!("{} yüz üçgenlendi.", sel.len()))
+        });
+    }
+
+    /// Seçili köşelere (veya seçili öğelerin köşelerine) köşe aracı uygular.
+    pub fn edit_vertex_tool(&mut self, tool: VTool, factor: f64, iters: usize, dist: f64) {
+        self.edit_apply(|m, e| {
+            let sel = e.affected(m);
+            let n = match tool {
+                VTool::Smooth => m.smooth_vertices(&sel, factor, iters),
+                VTool::Flatten => m.flatten_vertices(&sel, factor),
+                VTool::Spherify => m.spherify_vertices(&sel, factor),
+                VTool::Fatten => m.shrink_fatten(&sel, dist),
+            };
+            Some(if n == 0 { "İşlem uygulanamadı (yeterli köşe seçin).".to_string() } else { format!("{n} köşe işlendi.") })
         });
     }
 
@@ -859,6 +1011,19 @@ impl EvApp {
                 painter.circle_stroke(b.0, 6.0, Stroke::new(2.0_f32, cut));
             }
         }
+        // Köşe kaydırma: seçilen komşu kenarı göster.
+        if edit.sub == Sub::Vert {
+            for v in &edit.verts {
+                let nb = m.vertex_neighbors(*v);
+                if nb.is_empty() {
+                    continue;
+                }
+                let w = nb[self.modeler.slide_pick % nb.len()];
+                if let (Some(Some(a)), Some(Some(b))) = (proj.get(*v as usize), proj.get(w as usize)) {
+                    painter.line_segment([*a, *b], Stroke::new(2.5_f32, Color32::from_rgb(255, 214, 64)));
+                }
+            }
+        }
         // Köşeler.
         let near = hover;
         for (i, p) in proj.iter().enumerate() {
@@ -878,24 +1043,31 @@ impl EvApp {
 
     // ------------------------------------------------------------ Panel
 
+    fn multires_state(&self) -> Option<(u32, u32)> {
+        let i = self.edit_index()?;
+        match &self.project.solids[i].shape {
+            Shape::Mesh(m) => m.multires_info(),
+            _ => None,
+        }
+    }
+
     pub(super) fn edit_panel(&mut self, ui: &mut egui::Ui) {
         let unit = self.unit();
         let Some(i) = self.edit_index() else { return };
         let Shape::Mesh(m) = &self.project.solids[i].shape else { return };
         let (nv, ne, nf) = (m.verts.len(), m.edges().len(), m.faces.len());
         let name = self.project.solids[i].name.clone();
-        ui.heading("Ağ düzenleme");
-        ui.label(format!("{name}: {nv} köşe · {ne} kenar · {nf} yüz"));
+        ui.label(RichText::new(if icons::compact(ui) { format!("{nv}·{ne}·{nf}") } else { format!("{name}: {nv} köşe · {ne} kenar · {nf} yüz") }).small()).on_hover_text(format!("{name}: {nv} köşe · {ne} kenar · {nf} yüz"));
         let edit = self.modeler.edit.clone().unwrap();
-        ui.horizontal(|ui| {
+        ui.vertical(|ui| {
             for s in Sub::ALL {
                 if self.tip(icons::button(ui, super::sub_icon(s), s.label(), "", edit.sub == s), match s { Sub::Vert => keys::Cmd::SubVert, Sub::Edge => keys::Cmd::SubEdge, Sub::Face => keys::Cmd::SubFace }).clicked() {
                     self.edit_set_sub(s);
                 }
             }
         });
-        ui.label(RichText::new(format!("Seçili: {} · Shift/Ctrl ile ekle · Q aracıyla kutu seçimi", edit.count())).small());
-        ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(if icons::compact(ui) { format!("▣ {}", edit.count()) } else { format!("Seçili: {} · Shift/Ctrl ile ekle · Q aracıyla kutu seçimi", edit.count()) }).small()).on_hover_text("Seçili öğe sayısı · Shift/Ctrl ile ekle · Q aracıyla kutu seçimi");
+        ui.vertical(|ui| {
             if self.tip(icons::button(ui, Icon::SelectAll, "Tümünü seç", "", false), keys::Cmd::SelectAll).clicked() {
                 self.edit_select_all();
             }
@@ -905,9 +1077,15 @@ impl EvApp {
             if self.tip(icons::button(ui, Icon::MClear, "Seçimi kaldır", "", false), keys::Cmd::EditClear).clicked() {
                 self.modeler.edit.as_mut().unwrap().clear();
             }
+            if super::ibtn(ui, Icon::MZoomIn, "Seçimi büyüt: seçimi bir halka genişletir.", true) {
+                self.edit_grow(true);
+            }
+            if super::ibtn(ui, Icon::MZoomOut, "Seçimi küçült: seçimi bir halka daraltır.", true) {
+                self.edit_grow(false);
+            }
         });
         let mut xray = edit.xray;
-        if ui.checkbox(&mut xray, "Arka öğeleri de seç/göster (X-ray)").changed() {
+        if super::chk(ui, &mut xray, "Arka öğeleri de seç/göster (X-ray)").changed() {
             self.modeler.edit.as_mut().unwrap().xray = xray;
         }
         ui.separator();
@@ -915,18 +1093,24 @@ impl EvApp {
         super::group(ui, "Seçilen öğe işlemleri", true, |ui| {
         match edit.sub {
             Sub::Face => {
-                ui.strong("Yüz işlemleri");
+                super::head(ui, "Yüz işlemleri");
                 let (mut dist, mut inset) = (self.modeler.extrude_dist, self.modeler.inset_amount);
                 super::unit_field(ui, unit, "Çıkarma mesafesi", &mut dist, -1e6);
                 self.modeler.extrude_dist = dist;
-                ui.horizontal_wrapped(|ui| {
+                ui.vertical(|ui| {
                     if self.tip(icons::button_en(ui, Icon::MExtrude, "Çıkar (Extrude)", "", false, n > 0), keys::Cmd::EditExtrude).clicked() {
                         self.edit_extrude(dist);
+                    }
+                    if icons::button_en(ui, Icon::MExtrude, "Normal boyunca çıkar (her yüz ayrı)", "", false, n > 0)
+                        .on_hover_text("Seçili her yüzü kendi normali boyunca, komşu seçili yüzlerden bağımsız çıkarır.")
+                        .clicked()
+                    {
+                        self.edit_extrude_normals(dist);
                     }
                 });
                 super::unit_field(ui, unit, "İçeri ekleme miktarı", &mut inset, 1.0);
                 self.modeler.inset_amount = inset;
-                ui.horizontal_wrapped(|ui| {
+                ui.vertical(|ui| {
                     if self.tip(icons::button_en(ui, Icon::MInset, "İçeri ekle (Inset)", "", false, n > 0), keys::Cmd::EditInset).clicked() {
                         self.edit_inset(inset);
                     }
@@ -938,7 +1122,7 @@ impl EvApp {
                     }
                 });
                 self.face_material_panel(ui, n);
-                ui.horizontal_wrapped(|ui| {
+                ui.vertical(|ui| {
                     if self.tip(icons::button_en(ui, Icon::MMerge, "Yüzleri birleştir", "", false, n > 1), keys::Cmd::EditMergeFaces).clicked() {
                         self.edit_merge_faces();
                     }
@@ -948,11 +1132,11 @@ impl EvApp {
                 });
             }
             Sub::Edge => {
-                ui.strong("Kenar işlemleri");
+                super::head(ui, "Kenar işlemleri");
                 let mut dist = self.modeler.extrude_dist;
                 super::unit_field(ui, unit, "Çıkarma mesafesi", &mut dist, -1e6);
                 self.modeler.extrude_dist = dist;
-                ui.horizontal_wrapped(|ui| {
+                ui.vertical(|ui| {
                     if self.tip(icons::button_en(ui, Icon::MExtrude, "Kenar çıkar (Extrude)", "", false, n > 0), keys::Cmd::EditExtrudeEdge).clicked() {
                         self.edit_extrude_edges(dist);
                     }
@@ -961,22 +1145,28 @@ impl EvApp {
                 super::unit_field(ui, unit, "Pah genişliği", &mut bw, 1.0);
                 self.modeler.bevel_width = bw;
                 ui.horizontal(|ui| {
-                    ui.label("Kesit sayısı");
-                    ui.add(egui::DragValue::new(&mut cc).range(1..=32));
+                    super::lbl(ui, "Pah bölüm sayısı (segment)");
+                    let mut bs = self.modeler.bevel_segments as i32;
+                    ui.add(egui::DragValue::new(&mut bs).range(1..=32)).on_hover_text("1 = düz pah, 2 ve üstü = yuvarlatılmış pah.");
+                    self.modeler.bevel_segments = bs.max(1) as usize;
+                });
+                ui.horizontal(|ui| {
+                    super::lbl(ui, "Kesit sayısı");
+                    ui.add(egui::DragValue::new(&mut cc).range(1..=32).prefix(super::pick(ui, "▮ ", ""))).on_hover_text("Döngü kesme: kesit sayısı");
                 });
                 self.modeler.cut_count = cc as usize;
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button("Kenar halkası seç").on_hover_text("Alt+tık ile de seçilir.").clicked() {
+                ui.vertical(|ui| {
+                    if super::ibtn(ui, Icon::MEdge, "Kenar halkası seç (Alt+tık ile de seçilir.)", true) {
                         self.edit_select_loop(false);
                     }
-                    if ui.button("Kenar kesiti seç").on_hover_text("Ctrl+Alt+tık ile de seçilir.").clicked() {
+                    if super::ibtn(ui, Icon::MEdges, "Kenar kesiti seç (Ctrl+Alt+tık ile de seçilir.)", true) {
                         self.edit_select_loop(true);
                     }
                     if self.tip(icons::button_en(ui, Icon::MMerge, "Köprü kur (Bridge)", "", false, n > 0), keys::Cmd::EditBridge).clicked() {
                         self.edit_bridge();
                     }
                 });
-                ui.horizontal_wrapped(|ui| {
+                ui.vertical(|ui| {
                     if self.tip(icons::button_en(ui, Icon::MChamfer, "Kenar pahı (Bevel)", "", false, n > 0), keys::Cmd::EditBevel).clicked() {
                         self.edit_bevel(bw);
                     }
@@ -984,7 +1174,16 @@ impl EvApp {
                         self.edit_loop_cut(cc as usize);
                     }
                 });
-                ui.horizontal_wrapped(|ui| {
+                let mut st = self.modeler.slide_t;
+                ui.horizontal(|ui| {
+                    super::lbl(ui, "Kaydırma oranı");
+                    ui.add(egui::Slider::new(&mut st, -0.99..=0.99).fixed_decimals(2)).on_hover_text("Artı: bir yana, eksi: öbür yana. 1'e yakın değer komşu kenarın ucuna götürür.");
+                });
+                self.modeler.slide_t = st;
+                if icons::button_en(ui, Icon::MMove, "Kenar kaydır (Edge Slide)", "", false, n > 0).on_hover_text("Seçili kenar halkasını komşu yüzler boyunca kaydırır.").clicked() {
+                    self.edit_slide_edges(st);
+                }
+                ui.vertical(|ui| {
                     if self.tip(icons::button_en(ui, Icon::MSubdivide, "Ortadan böl", "", false, n > 0), keys::Cmd::EditSplitEdges).clicked() {
                         self.edit_split_edges();
                     }
@@ -994,19 +1193,36 @@ impl EvApp {
                 });
             }
             Sub::Vert => {
-                ui.strong("Köşe işlemleri");
+                super::head(ui, "Köşe işlemleri");
                 let mut d = self.modeler.chamfer_dist;
                 super::unit_field(ui, unit, "Pah mesafesi", &mut d, 1.0);
                 self.modeler.chamfer_dist = d;
                 let mut dist = self.modeler.extrude_dist;
                 super::unit_field(ui, unit, "Çıkarma mesafesi", &mut dist, -1e6);
                 self.modeler.extrude_dist = dist;
-                ui.horizontal_wrapped(|ui| {
+                ui.vertical(|ui| {
                     if self.tip(icons::button_en(ui, Icon::MExtrude, "Köşe çıkar (Extrude)", "", false, n > 0), keys::Cmd::EditExtrudeVert).clicked() {
                         self.edit_extrude_verts(dist);
                     }
                 });
-                ui.horizontal_wrapped(|ui| {
+                {
+                    let mut st = self.modeler.slide_t;
+                    let mut pk = self.modeler.slide_pick as i32 + 1;
+                    ui.horizontal(|ui| {
+                        super::lbl(ui, "Kaydırma oranı");
+                        ui.add(egui::Slider::new(&mut st, -1.0..=0.99).fixed_decimals(2)).on_hover_text("Seçilen komşu kenar boyunca; eksi değer ters yöne uzatır.");
+                    });
+                    ui.horizontal(|ui| {
+                        super::lbl(ui, "Komşu kenar no");
+                        ui.add(egui::DragValue::new(&mut pk).range(1..=16)).on_hover_text("Köşeye bağlı kenarlar arasında seçim (turuncu çizgi hangisinin seçildiğini gösterir).");
+                    });
+                    self.modeler.slide_t = st;
+                    self.modeler.slide_pick = (pk.max(1) - 1) as usize;
+                    if icons::button_en(ui, Icon::MMove, "Köşe kaydır (Vertex Slide)", "", false, n > 0).on_hover_text("Seçili köşeleri bağlı oldukları kenar boyunca kaydırır.").clicked() {
+                        self.edit_slide_verts(self.modeler.slide_pick, st);
+                    }
+                }
+                ui.vertical(|ui| {
                     if self.tip(icons::button_en(ui, Icon::MChamfer, "Köşe pahı", "", false, n > 0), keys::Cmd::EditChamfer).clicked() {
                         self.edit_chamfer(d);
                     }
@@ -1027,7 +1243,7 @@ impl EvApp {
         }
         });
         super::group(ui, "Orantılı düzenleme", true, |ui| {
-        ui.checkbox(&mut self.modeler.prop_on, "Orantılı düzenleme (O)").on_hover_text("Taşı/döndür/ölçekle yakındaki köşeleri de yumuşak düşüşle etkiler.");
+        super::chk(ui, &mut self.modeler.prop_on, "Orantılı düzenleme (O): taşı/döndür/ölçekle yakındaki köşeleri de yumuşak düşüşle etkiler.");
         if self.modeler.prop_on {
             let mut r = self.modeler.prop_radius;
             super::unit_field(ui, unit, "Etki yarıçapı", &mut r, 1.0);
@@ -1039,11 +1255,93 @@ impl EvApp {
             for (i, n) in ["X", "Y", "Z"].iter().enumerate() {
                 ui.selectable_value(&mut self.modeler.spin_axis, i, *n);
             }
-            ui.add(egui::DragValue::new(&mut self.modeler.spin_angle).range(-360.0..=360.0).suffix("°"));
-            ui.add(egui::DragValue::new(&mut self.modeler.spin_steps).range(2..=128).suffix(" adım"));
+            ui.add(egui::DragValue::new(&mut self.modeler.spin_angle).range(-360.0..=360.0).suffix("°")).on_hover_text("Spin açısı");
+            ui.add(egui::DragValue::new(&mut self.modeler.spin_steps).range(2..=128).prefix(super::pick(ui, "n ", "Adım: "))).on_hover_text("Spin adım sayısı");
         });
         if self.tip(icons::button(ui, Icon::MExtrude, "Döndürerek yüzey (Spin)", "", false), keys::Cmd::EditSpin).clicked() {
             self.edit_spin();
+        }
+        });
+        super::group(ui, "Ağ araçları", false, |ui| {
+            let mut wd = self.modeler.weld_dist;
+            super::unit_field(ui, unit, "Birleştirme mesafesi", &mut wd, 0.001);
+            self.modeler.weld_dist = wd;
+            if super::ibtn(ui, Icon::MMerge, "Yakın köşeleri birleştir: mesafeden yakın köşeleri tek köşe yapar.", true) {
+                self.edit_weld(wd);
+            }
+            if super::ibtn(ui, Icon::MFlip, "Normalleri dışa çevir: yüz yönlerini tutarlı yapar, kapalı parçaları dışa baktırır.", true) {
+                self.edit_recalc_normals();
+            }
+            if super::ibtn(ui, Icon::MShaded, "Delikleri doldur: açık kenar halkalarını yüzle kapatır.", true) {
+                self.edit_fill_holes();
+            }
+            super::group(ui, "Yüz araçları", true, |ui| {
+                if super::ibtn(ui, Icon::MSubdivide, "Yüzü deldir (Poke): seçili yüzlerin ortasına köşe ekleyip üçgenler.", n > 0) {
+                    self.edit_poke(0.0);
+                }
+                if super::ibtn(ui, Icon::MChamfer, "Üçgenle: seçili yüzleri üçgenlere ayırır.", n > 0) {
+                    self.edit_triangulate();
+                }
+            });
+            super::group(ui, "Köşe araçları", true, |ui| {
+                let (mut tf, mut ti) = (self.modeler.tool_factor, self.modeler.tool_iters as i32);
+                ui.horizontal(|ui| {
+                    super::lbl(ui, "Etki oranı");
+                    ui.add(egui::Slider::new(&mut tf, 0.0..=1.0).fixed_decimals(2)).on_hover_text("Etki oranı (0..1)");
+                });
+                ui.horizontal(|ui| {
+                    super::lbl(ui, "Tekrar");
+                    ui.add(egui::DragValue::new(&mut ti).range(1..=50).prefix(super::pick(ui, "n ", ""))).on_hover_text("Yumuşatma tekrar sayısı");
+                });
+                self.modeler.tool_factor = tf;
+                self.modeler.tool_iters = ti.max(1) as usize;
+                let dist = self.modeler.extrude_dist;
+                if super::ibtn(ui, Icon::MSubdivide, "Köşeleri yumuşat: seçili köşeleri komşularının ortalamasına yaklaştırır.", n > 0) {
+                    self.edit_vertex_tool(VTool::Smooth, tf, ti.max(1) as usize, dist);
+                }
+                if super::ibtn(ui, Icon::MCenter, "Düzleştir: seçili köşeleri ortak düzleme yaklaştırır.", n > 0) {
+                    self.edit_vertex_tool(VTool::Flatten, tf, 1, dist);
+                }
+                if super::ibtn(ui, Icon::MFocus, "Küreselleştir: seçili köşeleri küreye yaklaştırır.", n > 0) {
+                    self.edit_vertex_tool(VTool::Spherify, tf, 1, dist);
+                }
+                if super::ibtn(ui, Icon::MScale, "Kalınlaştır / incelt (Shrink/Fatten): köşeleri normal yönünde, çıkarma mesafesi kadar iter.", n > 0) {
+                    self.edit_vertex_tool(VTool::Fatten, tf, 1, dist);
+                }
+            });
+        });
+        super::group(ui, "Multires (çok çözünürlüklü)", false, |ui| {
+        match self.multires_state() {
+            None => {
+                if super::ibtn(ui, Icon::MSubdivide, "Multires'i aç: ağa yumuşak seviyeler ekleyip her seviyede ayrıntı düzenlemenizi sağlar.", true) {
+                    self.edit_multires(MrAct::Enable);
+                }
+            }
+            Some((lv, top)) => {
+                ui.label(RichText::new(if icons::compact(ui) { format!("{lv} / {top}") } else { format!("Seviye {lv} / {top}") }).strong()).on_hover_text("Multires seviyesi");
+                ui.horizontal(|ui| {
+                    if super::ibtn(ui, Icon::MZoomOut, "Alt seviye", lv > 0) {
+                        self.edit_multires(MrAct::Goto(lv - 1));
+                    }
+                    if super::ibtn(ui, Icon::MZoomIn, "Üst seviye", lv < top) {
+                        self.edit_multires(MrAct::Goto(lv + 1));
+                    }
+                });
+                if super::ibtn(ui, Icon::MSubdivide, "Seviye ekle (böl): en üste yeni bir yumuşatma seviyesi ekler.", top < crate::solid::multires::MAX_LEVEL) {
+                    self.edit_multires(MrAct::Add);
+                }
+                ui.vertical(|ui| {
+                    if super::ibtn(ui, Icon::MClear, "Seviye ayrıntısını sil: bu seviyede köşe düzenlemelerini siler, yumuşak hâline döner.", lv > 0) {
+                        self.edit_multires(MrAct::Reset);
+                    }
+                    if super::ibtn(ui, Icon::Delete, "Üst seviyeleri sil", lv < top) {
+                        self.edit_multires(MrAct::Trim);
+                    }
+                });
+                if super::ibtn(ui, Icon::MShaded, "Uygula (kalıcı ağ yap): görüntülenen seviye normal ağ olur; Multires biter.", true) {
+                    self.edit_multires(MrAct::Apply);
+                }
+            }
         }
         });
         super::group(ui, "Cisim değiştiricileri", false, |ui| {
@@ -1056,8 +1354,8 @@ impl EvApp {
         if self.tip(icons::button(ui, Icon::MExtrude, "Kalınlaştır (Solidify)", "", false), keys::Cmd::EditSolidify).clicked() {
             self.edit_solidify(th);
         }
-        ui.label("Aynala (sınır kutusu yüzüne göre):");
-        ui.horizontal_wrapped(|ui| {
+        super::lbl(ui, "Aynala (sınır kutusu yüzüne göre):");
+        ui.vertical(|ui| {
             for (axis, name) in ["X", "Y", "Z"].iter().enumerate() {
                 if ui.button(format!("+{name}")).on_hover_text("Cismin bu eksendeki üst yüzüne göre aynalar ve kaynaştırır.").clicked() {
                     self.edit_mirror(axis, true);
@@ -1069,7 +1367,6 @@ impl EvApp {
         });
         });
         super::group(ui, "Seçimi dönüştür (sayısal)", true, |ui| {
-        ui.label(RichText::new("Sürükleyerek dönüştürmek için W / E / R tutamaçlarını kullanın.").small());
         let mut delta = self.modeler.edit_delta;
         ui.horizontal(|ui| {
             for (k, a) in ["ΔX", "ΔY", "ΔZ"].iter().enumerate() {
@@ -1082,16 +1379,16 @@ impl EvApp {
             self.edit_numeric(Xform::Move(d));
         }
         ui.horizontal(|ui| {
-            ui.label("Ölçek ×");
-            ui.add(egui::DragValue::new(&mut self.modeler.edit_scale).speed(0.01).range(0.05..=20.0));
+            super::lbl(ui, "Ölçek ×");
+            ui.add(egui::DragValue::new(&mut self.modeler.edit_scale).speed(0.01).range(0.05..=20.0).prefix(super::pick(ui, "× ", ""))).on_hover_text("Ölçek çarpanı");
             if self.tip(icons::button_en(ui, Icon::MScale, "Ölçekle", "", false, n > 0), keys::Cmd::EditScale).clicked() {
                 let f = self.modeler.edit_scale;
                 self.edit_numeric(Xform::Scale(None, [1.0, 0.0, 0.0], f));
             }
         });
         ui.horizontal(|ui| {
-            ui.label("Açı");
-            ui.add(egui::DragValue::new(&mut self.modeler.edit_angle).range(-360.0..=360.0).suffix("°"));
+            super::lbl(ui, "Açı");
+            ui.add(egui::DragValue::new(&mut self.modeler.edit_angle).range(-360.0..=360.0).suffix("°")).on_hover_text("Döndürme açısı");
             for (k, a) in ["X", "Y", "Z"].iter().enumerate() {
                 if self.tip(icons::button_en(ui, Icon::Rotate, &format!("Döndür {a}"), "", false, n > 0), [keys::Cmd::EditRotX, keys::Cmd::EditRotY, keys::Cmd::EditRotZ][k]).clicked() {
                     let ang = self.modeler.edit_angle.to_radians();

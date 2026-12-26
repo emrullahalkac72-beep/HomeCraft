@@ -33,6 +33,11 @@ pub enum FurnitureKind {
     Car,
     Plant,
     Stairs,
+    StairsL,
+    StairsU,
+    StairsSpiral,
+    Escalator,
+    Ramp,
     Column,
     Beam,
     // Dış çevre elemanları.
@@ -65,7 +70,7 @@ pub enum FurnitureKind {
 pub type Box3 = ([f64; 4], f64, f64, [u8; 3]);
 
 impl FurnitureKind {
-    pub const ALL: [FurnitureKind; 51] = [
+    pub const ALL: [FurnitureKind; 56] = [
         Self::DoubleBed,
         Self::SingleBed,
         Self::Nightstand,
@@ -93,6 +98,11 @@ impl FurnitureKind {
         Self::Car,
         Self::Plant,
         Self::Stairs,
+        Self::StairsL,
+        Self::StairsU,
+        Self::StairsSpiral,
+        Self::Escalator,
+        Self::Ramp,
         Self::Column,
         Self::Beam,
         Self::Paving,
@@ -153,6 +163,11 @@ impl FurnitureKind {
             Self::Car => "Otomobil",
             Self::Plant => "Saksı bitkisi",
             Self::Stairs => "Merdiven",
+            Self::StairsL => "L tipi merdiven (sahanlıklı)",
+            Self::StairsU => "U tipi merdiven (sahanlıklı)",
+            Self::StairsSpiral => "Sarmal (spiral) merdiven",
+            Self::Escalator => "Yürüyen merdiven",
+            Self::Ramp => "Rampa",
             Self::Column => "Kolon",
             Self::Beam => "Kiriş",
             Self::Paving => "Parke taşı alanı",
@@ -175,7 +190,7 @@ impl FurnitureKind {
             Self::KitchenCounter | Self::KitchenSink | Self::Stove | Self::Fridge | Self::Dishwasher => "Mutfak",
             Self::WashingMachine | Self::Washbasin | Self::Toilet | Self::Shower | Self::Bathtub => "Banyo",
             Self::ShoeCabinet | Self::Car => "Antre / Garaj",
-            Self::Stairs | Self::Column | Self::Beam => "Yapı elemanları",
+            Self::Stairs | Self::StairsL | Self::StairsU | Self::StairsSpiral | Self::Escalator | Self::Ramp | Self::Column | Self::Beam => "Yapı elemanları",
             Self::Paving | Self::Parking | Self::Gazebo | Self::Tree | Self::Pool | Self::Lawn | Self::Bench => "Dış çevre",
             k => crate::mep::category(k),
         }
@@ -211,6 +226,11 @@ impl FurnitureKind {
             Self::Car => (1850.0, 4500.0, 1500.0),
             Self::Plant => (400.0, 400.0, 1100.0),
             Self::Stairs => (1100.0, 3600.0, 2900.0),
+            Self::StairsL => (2400.0, 3000.0, 2900.0),
+            Self::StairsU => (2400.0, 3200.0, 2900.0),
+            Self::StairsSpiral => (2000.0, 2000.0, 2900.0),
+            Self::Escalator => (1100.0, 5500.0, 2900.0),
+            Self::Ramp => (1500.0, 9000.0, 2900.0),
             Self::Column => (300.0, 300.0, 2900.0),
             Self::Beam => (3000.0, 250.0, 400.0),
             Self::Paving => (4000.0, 4000.0, 60.0),
@@ -222,6 +242,11 @@ impl FurnitureKind {
             Self::Bench => (1600.0, 500.0, 850.0),
             k => crate::mep::size(k),
         }
+    }
+
+    /// Katlar arası geçiş sağlayan elemanlar (merdiven türleri, yürüyen merdiven, rampa).
+    pub fn is_stairs(self) -> bool {
+        matches!(self, Self::Stairs | Self::StairsL | Self::StairsU | Self::StairsSpiral | Self::Escalator | Self::Ramp)
     }
 
     /// Zemindeki diğer nesnelerle çakışması anlamsız olanlar (tavandaki kiriş) hariç.
@@ -289,6 +314,46 @@ impl Furniture {
         point_in_polygon(p, &self.corners())
     }
 
+    /// Kat yüksekliğine göre basamak sayısı (yaklaşık 17,5 cm rıht).
+    pub fn step_count(&self) -> usize {
+        ((self.h / 175.0).round() as usize).clamp(6, 40)
+    }
+
+    /// L/U merdivende kollardaki basamak sayıları (sahanlık bir basamak sayılır).
+    fn flights(&self) -> (usize, usize) {
+        let n = self.step_count();
+        let a = (n - 1) / 2;
+        (a, n - 1 - a)
+    }
+
+    /// Kol genişliğinin birim kutuya oranı.
+    fn arm(&self) -> (f64, f64) {
+        ((1000.0 / self.w).min(0.45), (1000.0 / self.d).min(0.45))
+    }
+
+    /// 3B için taban çokgenli prizmalar: (yerel çokgen, z0, z1, renk). Sarmal merdiven dönen basamaklardan oluşur.
+    pub fn prisms(&self) -> Vec<(Vec<Pt>, f64, f64, [u8; 3])> {
+        if self.kind != FurnitureKind::StairsSpiral {
+            return self.boxes().into_iter().map(|(r, z0, z1, c)| (vec![pt(r[0], r[1]), pt(r[2], r[1]), pt(r[2], r[3]), pt(r[0], r[3])], z0, z1, c)).collect();
+        }
+        use std::f64::consts::{FRAC_PI_2, TAU};
+        let n = self.step_count();
+        let rad = self.w.min(self.d) / 2.0;
+        let r0 = (rad * 0.09).max(90.0);
+        let at = |r: f64, a: f64| pt(r * a.cos(), r * a.sin());
+        let mut out = vec![((0..16).map(|k| at(r0, k as f64 / 16.0 * TAU)).collect(), 0.0, self.h, [130, 134, 140])];
+        let da = TAU / n as f64;
+        for i in 0..n {
+            let a0 = FRAC_PI_2 + i as f64 * da;
+            let (a1, am) = (a0 + da * 1.04, a0 + da * 0.52);
+            let zt = (i + 1) as f64 / n as f64 * self.h;
+            out.push((vec![at(r0 * 0.7, a0), at(rad, a0), at(rad, am), at(rad, a1), at(r0 * 0.7, a1)], zt - 70.0, zt, [190, 180, 165]));
+            let c = at(rad - 30.0, am);
+            out.push((vec![pt(c.x - 20.0, c.y - 20.0), pt(c.x + 20.0, c.y - 20.0), pt(c.x + 20.0, c.y + 20.0), pt(c.x - 20.0, c.y + 20.0)], zt, zt + 900.0, [90, 90, 96]));
+        }
+        out
+    }
+
     /// Ölçeklenebilir 2B sembol. Koordinatlar w×d kutusuna oranlıdır.
     pub fn glyphs(&self) -> Vec<Glyph> {
         use FurnitureKind as K;
@@ -354,6 +419,66 @@ impl Furniture {
                     g.push(line(0.0, y, 1.0, y));
                 }
                 g.extend([line(0.5, 0.95, 0.5, 0.05), line(0.5, 0.05, 0.3, 0.14), line(0.5, 0.05, 0.7, 0.14)]);
+            }
+            K::StairsL | K::StairsU => {
+                let (n1, n2) = self.flights();
+                let (kx, ky) = self.arm();
+                let u = self.kind == K::StairsU;
+                for i in 1..n1 {
+                    let y = 1.0 - i as f64 / n1 as f64 * (1.0 - ky);
+                    g.push(line(0.0, y, kx, y));
+                }
+                g.extend([rect(0.0, 0.0, if u { 1.0 } else { kx }, ky), line(kx, ky, kx, 1.0)]);
+                if u {
+                    for j in 1..n2 {
+                        let y = ky + j as f64 / n2 as f64 * (1.0 - ky);
+                        g.push(line(1.0 - kx, y, 1.0, y));
+                    }
+                    g.extend([line(1.0 - kx, ky, 1.0 - kx, 1.0), line(kx / 2.0, 0.95, kx / 2.0, ky / 2.0), line(kx / 2.0, ky / 2.0, 1.0 - kx / 2.0, ky / 2.0), line(1.0 - kx / 2.0, ky / 2.0, 1.0 - kx / 2.0, 0.9), line(1.0 - kx / 2.0, 0.9, 1.0 - kx / 2.0 - 0.03, 0.82), line(1.0 - kx / 2.0, 0.9, 1.0 - kx / 2.0 + 0.03, 0.82)]);
+                } else {
+                    for j in 1..n2 {
+                        let x = kx + j as f64 / n2 as f64 * (1.0 - kx);
+                        g.push(line(x, 0.0, x, ky));
+                    }
+                    g.extend([line(kx, ky, 1.0, ky), line(kx / 2.0, 0.95, kx / 2.0, ky / 2.0), line(kx / 2.0, ky / 2.0, 0.95, ky / 2.0), line(0.95, ky / 2.0, 0.87, ky / 2.0 - 0.03), line(0.95, ky / 2.0, 0.87, ky / 2.0 + 0.03)]);
+                }
+            }
+            K::StairsSpiral => {
+                use std::f64::consts::{FRAC_PI_2, TAU};
+                let n = self.step_count();
+                let rad = w.min(d) / 2.0;
+                let r0 = (rad * 0.09).max(90.0);
+                let a = |r: f64, t: f64| pt(r * t.cos(), r * t.sin());
+                g.push(Glyph::Circle(pt(0.0, 0.0), rad));
+                g.push(Glyph::Circle(pt(0.0, 0.0), r0));
+                for i in 0..n {
+                    let t = FRAC_PI_2 + i as f64 * TAU / n as f64;
+                    g.push(Glyph::Line(a(r0, t), a(rad, t)));
+                }
+                let arc: Vec<Pt> = (0..=20).map(|k| a(rad * 0.62, FRAC_PI_2 + k as f64 / 20.0 * TAU * 0.85)).collect();
+                let (e, p) = (arc[20], arc[19]);
+                let dir = pt(e.x - p.x, e.y - p.y);
+                let l = (dir.x * dir.x + dir.y * dir.y).sqrt().max(1e-9);
+                let (ux, uy) = (dir.x / l, dir.y / l);
+                g.push(Glyph::Poly(arc, false));
+                for s in [-0.5, 0.5] {
+                    g.push(Glyph::Line(e, pt(e.x - ux * 160.0 - uy * 160.0 * s, e.y - uy * 160.0 + ux * 160.0 * s)));
+                }
+            }
+            K::Escalator => {
+                let n = ((d / 220.0).round() as usize).clamp(10, 30);
+                for i in 1..n {
+                    let y = i as f64 / n as f64;
+                    g.push(line(0.12, y, 0.88, y));
+                }
+                g.extend([line(0.12, 0.0, 0.12, 1.0), line(0.88, 0.0, 0.88, 1.0), line(0.5, 0.92, 0.5, 0.08), line(0.5, 0.08, 0.36, 0.16), line(0.5, 0.08, 0.64, 0.16)]);
+            }
+            K::Ramp => {
+                for i in 1..6 {
+                    let y = i as f64 / 6.0;
+                    g.extend([line(0.1, y + 0.04, 0.5, y - 0.02), line(0.5, y - 0.02, 0.9, y + 0.04)]);
+                }
+                g.extend([line(0.5, 0.97, 0.5, 0.03), line(0.5, 0.03, 0.36, 0.11), line(0.5, 0.03, 0.64, 0.11)]);
             }
             K::Paving => {
                 let nx = ((w / 500.0).round() as usize).clamp(2, 40);
@@ -473,6 +598,63 @@ impl Furniture {
                     })
                     .collect()
             }
+            K::StairsL | K::StairsU => {
+                let (n1, n2) = self.flights();
+                let n = (n1 + n2 + 1) as f64;
+                let (kx, ky) = self.arm();
+                let u = self.kind == K::StairsU;
+                let col = [190, 180, 165];
+                let mut v = Vec::new();
+                for i in 0..n1 {
+                    let (t0, t1) = (i as f64 / n1 as f64 * (1.0 - ky), (i + 1) as f64 / n1 as f64 * (1.0 - ky));
+                    v.push(b(0.0, 1.0 - t1, kx, 1.0 - t0, 0.0, (i + 1) as f64 / n, col));
+                }
+                v.push(b(0.0, 0.0, if u { 1.0 } else { kx }, ky, 0.0, (n1 + 1) as f64 / n, [176, 168, 154]));
+                for j in 0..n2 {
+                    let top = (n1 + 2 + j) as f64 / n;
+                    if u {
+                        let (y0, y1) = (ky + j as f64 / n2 as f64 * (1.0 - ky), ky + (j + 1) as f64 / n2 as f64 * (1.0 - ky));
+                        v.push(b(1.0 - kx, y0, 1.0, y1, 0.0, top, col));
+                    } else {
+                        let (x0, x1) = (kx + j as f64 / n2 as f64 * (1.0 - kx), kx + (j + 1) as f64 / n2 as f64 * (1.0 - kx));
+                        v.push(b(x0, 0.0, x1, ky, 0.0, top, col));
+                    }
+                }
+                v
+            }
+            K::StairsSpiral => vec![b(0.46, 0.46, 0.54, 0.54, 0.0, 1.0, [130, 134, 140])],
+            K::Escalator => {
+                let n = ((d / 220.0).round() as usize).clamp(10, 30);
+                let (steel, glass) = ([78, 84, 92], [150, 200, 215]);
+                let mut v = Vec::new();
+                for i in 0..n {
+                    let (y1, y0) = (1.0 - i as f64 / n as f64, 1.0 - (i + 1) as f64 / n as f64);
+                    let zt = (i + 1) as f64 / n as f64;
+                    v.push(b(0.06, y0, 0.94, y1, 0.0, zt, steel));
+                    for (x0, x1) in [(0.0, 0.06), (0.94, 1.0)] {
+                        v.push(b(x0, y0, x1, y1, 0.0, zt, steel));
+                        v.push(b(x0, y0, x1, y1, zt, zt + 900.0 / h.max(1.0), glass));
+                    }
+                }
+                v
+            }
+            K::Ramp => {
+                let n = ((d / 250.0).round() as usize).clamp(8, 40);
+                let (conc, curb, steel) = ([185, 185, 180], [150, 150, 148], [90, 94, 100]);
+                let mut v = Vec::new();
+                for i in 0..n {
+                    let (y1, y0) = (1.0 - i as f64 / n as f64, 1.0 - (i + 1) as f64 / n as f64);
+                    let zt = (i + 1) as f64 / n as f64;
+                    v.push(b(0.04, y0, 0.96, y1, 0.0, zt, conc));
+                    for (x0, x1) in [(0.0, 0.04), (0.96, 1.0)] {
+                        v.push(b(x0, y0, x1, y1, 0.0, zt + 150.0 / h.max(1.0), curb));
+                    }
+                    for (x0, x1) in [(0.0, 0.025), (0.975, 1.0)] {
+                        v.push(b(x0, y0, x1, y1, zt + 150.0 / h.max(1.0), zt + 1000.0 / h.max(1.0), steel));
+                    }
+                }
+                v
+            }
             K::Paving => {
                 let mut v = vec![b(0.0, 0.0, 1.0, 1.0, 0.0, 0.85, [200, 176, 150])];
                 let ny = ((d / 250.0).round() as usize).clamp(2, 40);
@@ -585,5 +767,40 @@ mod site_tests {
         assert!(t.items.iter().any(|i| i.key == "parke_tasi"));
         // 3B sahne hatasız kurulur.
         let _ = crate::renderer_3d::build_scene(&p, &crate::renderer_3d::SceneOptions::default());
+    }
+}
+
+#[cfg(test)]
+mod stair_tests {
+    use super::*;
+
+    const NEW: [FurnitureKind; 5] = [FurnitureKind::StairsL, FurnitureKind::StairsU, FurnitureKind::StairsSpiral, FurnitureKind::Escalator, FurnitureKind::Ramp];
+
+    #[test]
+    fn yeni_merdivenler_cizilir_ve_kat_yuksekligine_ulasir() {
+        for k in NEW {
+            let f = Furniture::new(1, k, pt(0.0, 0.0), 0.0);
+            assert!(k.is_stairs() && !k.label().is_empty() && k.category() == "Yapı elemanları", "{k:?}");
+            assert!(f.glyphs().len() >= 5, "{k:?} sembol");
+            let prisms = f.prisms();
+            assert!(!prisms.is_empty());
+            assert!(prisms.iter().all(|(p, z0, z1, _)| p.len() >= 3 && z1 > z0), "{k:?}");
+            // Üstteki basamak kat yüksekliğine çıkar (korkuluk/direk hariç: en az bir prizma tam h'de biter).
+            assert!(prisms.iter().any(|(_, _, z1, _)| (z1 - f.h).abs() < 1.0), "{k:?} üst kot {}", f.h);
+            // Hiçbir prizma ayak izinin dışına taşmaz.
+            let (hw, hd) = (f.w / 2.0 + 1.0, f.d / 2.0 + 1.0);
+            assert!(prisms.iter().all(|(p, ..)| p.iter().all(|q| q.x.abs() <= hw && q.y.abs() <= hd)), "{k:?} taşma");
+        }
+        assert!(FurnitureKind::Stairs.is_stairs() && !FurnitureKind::Column.is_stairs());
+    }
+
+    #[test]
+    fn l_ve_u_merdiven_basamak_sayisi_kat_yuksekligine_uyar() {
+        for k in [FurnitureKind::StairsL, FurnitureKind::StairsU] {
+            let f = Furniture::new(1, k, pt(0.0, 0.0), 0.0);
+            let (a, b) = f.flights();
+            assert_eq!(a + b + 1, f.step_count());
+            assert!((f.h / f.step_count() as f64 - 175.0).abs() < 40.0);
+        }
     }
 }

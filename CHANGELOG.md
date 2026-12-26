@@ -1,5 +1,49 @@
 # Sürüm notları
 
+## 1.33.2 — Emrullah ALKAÇ
+- Gerçekçi önizleme koyu arayüz temasında gece gökyüzü ve neredeyse sıfır ışıkla çiziliyordu; artık tema ne olursa olsun gündüz ışığıyla çiziliyor.
+
+## 1.33.1 — Emrullah ALKAÇ
+- Gerçekçi önizleme belirgin biçimde aydınlatıldı: daha güçlü ortam ışığı, iç mekânda daha az kararma, daha yüksek temel pozlama.
+
+## 1.33.0 — Emrullah ALKAÇ
+- Yeni çatı biçimleri: tek eğimli, mansard, tonoz (yuvarlak), kubbe, testere dişi (AVM/fabrika); 3B görünümde ve 3B modellemeye aktarımda.
+- Yeni merdiven türleri: L tipi, U tipi (sahanlıklı), sarmal (spiral), yürüyen merdiven, rampa.
+
+## 1.32.0 — Emrullah ALKAÇ
+- Ağ düzenleme: yeni "Ağ araçları" grubu — yakın köşeleri birleştir (Merge by distance), normalleri dışa çevir, delikleri doldur, yüzü deldir (Poke), üçgenle, köşeleri yumuşat, düzleştir, küreselleştir, kalınlaştır/incelt (Shrink/Fatten).
+- Seçimi büyüt / küçült (köşe, kenar ve yüz kipinde).
+
+## 1.31.2 — Emrullah ALKAÇ
+- 3B Modelleme sağ paneli tek sütunlu düzene alındı: her düğme ikon + kısa yazı. Panelin üstündeki "Yalnız ikon" düğmesi yazıları gizler (açıklamalar fare ipucunda; bölümler ikonla açılıp kapanır).
+
+## 1.31.0 — Emrullah ALKAÇ
+- 3B Modelleme / ağ düzenleme: **Normal boyunca çıkar** (seçili her yüz kendi normali boyunca, birbirinden bağımsız çıkar).
+- **Kenar pahı (Bevel)**: genişlik + bölüm sayısı (segment); 1 = düz, 2+ = yuvarlatılmış pah. Artık 4 ve daha çok yüzlü köşelere bağlı kenarlar da pahlanır.
+- **Kenar kaydır (Edge Slide)** ve **Köşe kaydır (Vertex Slide)**: seçili kenar halkası/köşeler komşu kenarlar boyunca kaydırılır (oran ± ile yön seçilir).
+- **Multires**: ağa yumuşatma seviyeleri ekle, her seviyede köşe ayrıntısı düzenle; alt seviyeye dönünce ayrıntı korunur, alt seviye düzenlemesi üst seviyelere yansır. Seviye ayrıntısını sil, üst seviyeleri sil, Uygula (kalıcı ağ).
+- Yumuşatma (Subdivision Surface) artık deterministik köşe sırası üretir.
+
+## 1.30.0 — Emrullah ALKAÇ
+- 3B Modelleme: nesne yakalama ile taşıma. Cisim sürüklenirken veya ok tutamağıyla taşınırken köşe ve kenar ortaları diğer cisimlerinkine yapışır (turuncu işaret; Alt geçici kapatır; panelden açılıp kapanır). Ok tutamağında yalnız eksen yönünde yakalanır.
+- Kesit düzlemi artık kesit yüzeyini kapatır (içi boş cisimlerde boşluklar korunur); kesit yüzeyi seçme ve ölçümde yakalanabilir.
+
+## 1.29.0 — Emrullah ALKAÇ
+- 3B Modelleme CAD ek özellikleri (sol panel "Ölçüm, kesit ve bilgi", araç çubuğunda ölçü simgesi):
+  - Ölçüm aracı: köşe / kenar ortası / yüzey / zemin yakalamalı mesafe (ΔX ΔY ΔZ ile) ve 3 nokta açı ölçümü; ölçümler ekranda kalır, tek tek silinir.
+  - Kesit düzlemi: X/Y/Z ekseninde konumu ve yönü ayarlanır; cisimler ve kenar çizgileri düzlemde kırpılır.
+  - Seçim bilgisi: yüzey alanı, hacim, yoğunluğa göre ağırlık, sınır kutusu ve merkez.
+
+## 1.28.3 — Emrullah ALKAÇ
+- 3B Modelleme araç çubuğu: yatay kaydırma kaldırıldı; simgeler pencere genişliğine göre tek veya iki şeride otomatik dizilir.
+
+## 1.28.2 — Emrullah ALKAÇ
+- 3B Modelleme araç çubuğu: iki-üç satırlık düğme yığını tek şeritte yalnız simgelerle toplandı (ad ve kısayol simgenin üstüne gelince görünür); sığmazsa yatay kayar. Izgara düzlemleri YZ/XZ/XY kısa etiketlerle, ızgara rengi simge menüsüyle.
+
+## 1.28.1 — Emrullah ALKAÇ
+- Izgara: 3B Modellemede ızgara artık hareket ederken veya cisimlerin arkasında kalınca kaybolmaz; gizli kalan kısım soluk (x-ışını) çizilir.
+- Izgara rengi ve görünürlüğü ayarlanabilir (Görünüm menüsü ve 3B Modelleme araç çubuğu → "Izgara rengi"); 2B planda da geçerlidir ve projeyle kaydedilir.
+
 ## 1.28.0 — Emrullah ALKAÇ
 - Yeni: Eevee benzeri "Gerçekçi önizleme" (src/preview.rs). 3B Model ve 3B Modelleme görünümlerinde açılır: güneş gölgesi (gölge haritası), ekran uzayı ortam tıkanması, gökyüzü ışığı ve Fresnel yansıması, parlaklık, cam, hafif sis, filmik ton eşleme ve kenar yumuşatma. Güneş yönü/yüksekliği, gölge, AO, yansıma ve pozlama ayarlanır; "Görseli kaydet" de bu kipte yüksek çözünürlükle çıkar. Çok işlemcili yazılım çizicidir.
 

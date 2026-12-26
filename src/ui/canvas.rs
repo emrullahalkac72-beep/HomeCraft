@@ -179,21 +179,37 @@ fn paint_prims(painter: &egui::Painter, view: &View, prims: &[Prim]) {
     }
 }
 
-fn paint_grid(painter: &egui::Painter, view: &View, step: f64) {
+fn paint_grid(painter: &egui::Painter, view: &View, step: f64, tint: Option<[u8; 3]>, opacity: f32) {
     let mut s = step.max(1.0);
     while s * view.cam.zoom < 9.0 {
         s *= if (s / step).log10().fract().abs() < 0.01 { 5.0 } else { 2.0 };
     }
     let (min, max) = (view.world(view.rect.min), view.world(view.rect.max));
     let major = s * 10.0;
+    let opacity = opacity.clamp(0.05, 1.0);
     let color = |v: f64| {
-        if v.abs() < 1.0 {
+        if let Some(c) = tint {
+            let (a, k) = if v.abs() < 1.0 {
+                (235.0, 1.0)
+            } else if (v / major - (v / major).round()).abs() < 1e-6 {
+                (150.0, 1.0)
+            } else {
+                (70.0, 1.0)
+            };
+            let _ = k;
+            return Color32::from_rgba_unmultiplied(c[0], c[1], c[2], (a * opacity) as u8);
+        }
+        let base = if v.abs() < 1.0 {
             if view.dark { Color32::from_rgb(70, 98, 138) } else { Color32::from_rgb(170, 190, 215) }
         } else if (v / major - (v / major).round()).abs() < 1e-6 {
             if view.dark { Color32::from_rgb(58, 66, 80) } else { Color32::from_rgb(205, 213, 222) }
         } else {
             if view.dark { Color32::from_rgb(38, 43, 53) } else { Color32::from_rgb(232, 236, 240) }
-        }
+        };
+        // Saydamlık: arka plana doğru karıştır.
+        let bg = if view.dark { [24.0, 27.0, 33.0] } else { [250.0, 251.0, 252.0] };
+        let m = |i: usize, b: u8| (bg[i] + (b as f32 - bg[i]) * opacity) as u8;
+        Color32::from_rgb(m(0, base.r()), m(1, base.g()), m(2, base.b()))
     };
     let mut x = (min.x / s).floor() * s;
     while x <= max.x {
@@ -921,7 +937,7 @@ impl EvApp {
         // ---------------------------------------------------------- Çizim
         painter.rect_filled(rect, 0.0, if view.dark { Color32::from_rgb(24, 27, 33) } else { Color32::from_rgb(250, 251, 252) });
         if self.project.settings.grid_visible {
-            paint_grid(&painter, &view, self.project.settings.grid_step);
+            paint_grid(&painter, &view, self.project.settings.grid_step, self.project.settings.grid_color, self.project.settings.grid_opacity);
         }
         let opt = DrawOptions {
             furniture: self.layers.furniture,

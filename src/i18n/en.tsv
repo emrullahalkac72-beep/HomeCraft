@@ -1416,3 +1416,147 @@ Gölge	Shadow
 Ortam tıkanması	Ambient occlusion
 Yansıma	Reflection
 Pozlama	Exposure
+Izgara rengi	Grid color
+Özel renk	Custom color
+Gri	Gray
+Mavi	Blue
+Yeşil	Green
+Turuncu	Orange
+Beyaz	White
+Siyah	Black
+Ölçüm, kesit ve bilgi	Measure, section and info
+Ölçüm aracı	Measure tool
+Ölçüm kipi	Measure mode
+Mesafe	Distance
+Köşe, kenar ortası veya yüzeye tıklayın (mesafe 2, açı 3 nokta: uç · tepe · uç).	Click a vertex, edge midpoint or face (distance: 2 points, angle: 3 points: end · vertex · end).
+Ölçümleri temizle	Clear measurements
+Kesit düzlemi	Section plane
+Kesit aç	Enable section
+Ters yan	Flip side
+Seçim bilgisi	Selection info
+Bir veya birkaç cisim seçin.	Select one or more objects.
+Yoğunluk	Density
+Ölçüm aracı: köşe/orta noktaya tıklayarak mesafe ve açı ölç (sol panel: Ölçüm, kesit ve bilgi)	Measure tool: click vertices/midpoints to measure distance and angle (left panel: Measure, section and info)
+Ölçüm: {text}	Measurement: {text}
+Yüzey alanı: {:.3} m²	Surface area: {:.3} m²
+Ağırlık: {:.1} kg	Weight: {:.1} kg
+Sınır kutusu: {} × {} × {}	Bounding box: {} × {} × {}
+Merkez: {} · {} · {}	Center: {} · {} · {}
+Yakalandı: {name}	Snapped: {name}
+Taşırken cisimleri köşe/kenara yakala	Snap objects to vertices/edges when moving
+Cismi sürüklerken ya da ok tutamağıyla taşırken köşe ve kenar ortaları diğer cisimlerinkine yapışır. Alt tuşu geçici kapatır.	While dragging or moving with the arrow handle, vertices and edge midpoints snap to those of other objects. Hold Alt to disable temporarily.
+Normal boyunca çıkar (her yüz ayrı)	Extrude along normals (each face separate)
+Seçili her yüzü kendi normali boyunca, komşu seçili yüzlerden bağımsız çıkarır.	Extrudes each selected face along its own normal, independent of neighbouring selected faces.
+{} yüz normali boyunca çıkarıldı.	{} faces extruded along normals.
+Kenar kaydırılamadı (kenar seçin; kaydırma oranı 0 olmamalı).	Cannot slide edges (select edges; slide factor must not be 0).
+{} köşe kaydırıldı.	{} vertices slid.
+Köşe kaydırılamadı (köşe seçin).	Cannot slide vertices (select vertices).
+Multires açıldı (seviye 0). Seviye ekleyerek ayrıntı verebilirsiniz.	Multires enabled (level 0). Add levels to sculpt detail.
+Multires seviye {l} eklendi ({} yüz).	Multires level {l} added ({} faces).
+Multires seviye {l}: {} yüz.	Multires level {l}: {} faces.
+Seviyedeki ayrıntı silindi.	Level detail cleared.
+Üst seviyeler silindi.	Higher levels deleted.
+Multires uygulandı: ağ kalıcı oldu ({} yüz).	Multires applied: mesh is now permanent ({} faces).
+Pah bölüm sayısı (segment)	Bevel segments
+1 = düz pah, 2 ve üstü = yuvarlatılmış pah.	1 = flat bevel, 2 or more = rounded bevel.
+Kaydırma oranı	Slide factor
+Artı: bir yana, eksi: öbür yana. 1'e yakın değer komşu kenarın ucuna götürür.	Positive: one side, negative: the other. Values near 1 reach the end of the neighbouring edge.
+Kenar kaydır (Edge Slide)	Edge Slide
+Seçili kenar halkasını komşu yüzler boyunca kaydırır.	Slides the selected edge loop along the neighbouring faces.
+Seçilen komşu kenar boyunca; eksi değer ters yöne uzatır.	Along the chosen neighbouring edge; negative values extend the opposite way.
+Komşu kenar no	Neighbour edge no.
+Köşeye bağlı kenarlar arasında seçim (turuncu çizgi hangisinin seçildiğini gösterir).	Chooses among the edges at the vertex (the yellow line shows the chosen one).
+Köşe kaydır (Vertex Slide)	Vertex Slide
+Seçili köşeleri bağlı oldukları kenar boyunca kaydırır.	Slides the selected vertices along their connected edge.
+Multires (çok çözünürlüklü)	Multires
+Ağa yumuşak seviyeler ekleyip her seviyede ayrıntı düzenlemenizi sağlar; alt seviyeye dönünce ayrıntı korunur.	Adds smooth subdivision levels you can edit in detail; the detail is kept when you return to a lower level.
+Multires'i aç	Enable Multires
+Seviye {lv} / {top}	Level {lv} / {top}
+◀ Alt seviye	◀ Lower level
+Üst seviye ▶	Higher level ▶
+Seviye ekle (böl)	Add level (subdivide)
+En üste yeni bir yumuşatma seviyesi ekler.	Adds a new smoothing level on top.
+Seviye ayrıntısını sil	Clear level detail
+Bu seviyede köşe düzenlemelerini siler, yumuşak hâline döner.	Removes vertex edits on this level and returns to the smooth surface.
+Üst seviyeleri sil	Delete higher levels
+Uygula (kalıcı ağ yap)	Apply (make permanent)
+Görüntülenen seviye normal ağ olur; Multires biter.	The shown level becomes a regular mesh; Multires ends.
+Not: Çıkarma, pah gibi topoloji değiştiren işlemleri seviye 0'da yapın; üst seviyelerde yalnız köşe taşıma/ölçekleme kullanın.	Note: do topology-changing operations (extrude, bevel…) on level 0; on higher levels only move/scale vertices.
+Pah kırılamadı: kenarın iki ucu da en az 3 yüze bağlı olmalı ve kenarlar köşe paylaşmamalı.	Cannot bevel: both ends of the edge must touch at least 3 faces and edges must not share vertices.
+Multires verisi tutarsız; kaldırıldı (ağ olduğu gibi kaldı).	Multires data inconsistent; removed (mesh left as is).
+Taban ağın topolojisi değişti; Multires üst seviyeleri sıfırlandı.	Base mesh topology changed; Multires higher levels were reset.
+Üst seviyede topoloji değiştiği için Multires kaldırıldı (ağ olduğu gibi kaldı). Topolojiyi seviye 0'da düzenleyin.	Multires was removed because topology changed on a higher level (mesh left as is). Edit topology on level 0.
+Multires seviyesi kurulamadı.	Could not build the Multires level.
+Multires yok.	No Multires.
+En fazla {MAX_LEVEL} seviye eklenebilir.	At most {MAX_LEVEL} levels can be added.
+Kenar halkası seç (Alt+tık ile de seçilir.)	Select edge ring (also Alt+click)
+Kenar kesiti seç (Ctrl+Alt+tık ile de seçilir.)	Select edge loop (also Ctrl+Alt+click)
+Seviye ekle (böl): en üste yeni bir yumuşatma seviyesi ekler.	Add level (subdivide): adds a new smoothing level on top.
+Seviye ayrıntısını sil: bu seviyede köşe düzenlemelerini siler, yumuşak hâline döner.	Clear level detail: removes vertex edits on this level and returns to the smooth surface.
+Uygula (kalıcı ağ yap): görüntülenen seviye normal ağ olur; Multires biter.	Apply (make permanent): the shown level becomes a regular mesh; Multires ends.
+Multires'i aç: ağa yumuşak seviyeler ekleyip her seviyede ayrıntı düzenlemenizi sağlar.	Enable Multires: add smooth levels and edit detail on each level.
+Alt seviye	Lower level
+Üst seviye	Higher level
+Multires seviyesi	Multires level
+Seçili öğe sayısı · Shift/Ctrl ile ekle · Q aracıyla kutu seçimi	Selected count · Shift/Ctrl to add · box select with the Q tool
+Döngü kesme: kesit sayısı	Loop cut: number of cuts
+Ölçek çarpanı	Scale factor
+Döndürme açısı	Rotation angle
+Spin açısı	Spin angle
+Spin adım sayısı	Spin steps
+Orantılı düzenleme (O): taşı/döndür/ölçekle yakındaki köşeleri de yumuşak düşüşle etkiler.	Proportional editing (O): move/rotate/scale also affects nearby vertices with a soft falloff.
+Birden çok cisim seçili	Multiple objects selected
+Yalnız ikon	Icons only
+Açıksa düğme yazıları gizlenir; ipuçları fare üzerine gelince görünür.	When on, button labels are hidden; tips appear on hover.
+Seviye ekle	Add level
+Adım: 	Steps: 
+Seçimi büyüt: seçimi bir halka genişletir.	Grow selection: expands the selection by one ring.
+Seçimi küçült: seçimi bir halka daraltır.	Shrink selection: contracts the selection by one ring.
+Seçimi büyüt	Grow selection
+Seçimi küçült	Shrink selection
+Ağ araçları	Mesh tools
+Yüz araçları	Face tools
+Köşe araçları	Vertex tools
+Birleştirme mesafesi	Merge distance
+Yakın köşeleri birleştir: mesafeden yakın köşeleri tek köşe yapar.	Merge by distance: merges vertices closer than the distance.
+Yakın köşeleri birleştir	Merge by distance
+Normalleri dışa çevir: yüz yönlerini tutarlı yapar, kapalı parçaları dışa baktırır.	Recalculate normals outside: makes face directions consistent and points closed parts outward.
+Normalleri dışa çevir	Recalculate normals outside
+Delikleri doldur: açık kenar halkalarını yüzle kapatır.	Fill holes: closes open edge loops with faces.
+Delikleri doldur	Fill holes
+Yüzü deldir (Poke): seçili yüzlerin ortasına köşe ekleyip üçgenler.	Poke faces: adds a vertex at the centre of the selected faces and triangulates.
+Yüzü deldir	Poke faces
+Üçgenle: seçili yüzleri üçgenlere ayırır.	Triangulate: splits the selected faces into triangles.
+Üçgenle	Triangulate
+Etki oranı	Strength
+Etki oranı (0..1)	Strength (0..1)
+Tekrar	Repeat
+Yumuşatma tekrar sayısı	Smoothing repeat count
+Köşeleri yumuşat: seçili köşeleri komşularının ortalamasına yaklaştırır.	Smooth vertices: moves the selected vertices toward the average of their neighbours.
+Köşeleri yumuşat	Smooth vertices
+Düzleştir: seçili köşeleri ortak düzleme yaklaştırır.	Flatten: moves the selected vertices toward a common plane.
+Düzleştir	Flatten
+Küreselleştir: seçili köşeleri küreye yaklaştırır.	Spherify: moves the selected vertices toward a sphere.
+Küreselleştir	Spherify
+Kalınlaştır / incelt (Shrink/Fatten): köşeleri normal yönünde, çıkarma mesafesi kadar iter.	Shrink/Fatten: pushes vertices along their normals by the extrude distance.
+Kalınlaştır / incelt	Shrink / Fatten
+Birleştirilecek yakın köşe bulunamadı.	No close vertices found to merge.
+{n} köşe birleştirildi.	{n} vertices merged.
+Yüz yönleri zaten tutarlı ve dışa bakıyor.	Face directions are already consistent and outward.
+{n} yüzün yönü düzeltildi.	{n} faces re-oriented.
+Doldurulacak delik yok.	No holes to fill.
+{n} delik dolduruldu.	{n} holes filled.
+{} yüz delindi (merkezden üçgenlendi).	{} faces poked (fan-triangulated from the centre).
+{} yüz üçgenlendi.	{} faces triangulated.
+İşlem uygulanamadı (yeterli köşe seçin).	Cannot apply (select enough vertices).
+{n} köşe işlendi.	{n} vertices processed.
+Tek eğimli çatı	Shed (mono-pitch) roof
+Mansard çatı	Mansard roof
+Tonoz (yuvarlak) çatı	Barrel (round) roof
+Kubbe çatı	Dome roof
+Testere dişi çatı (AVM / fabrika)	Sawtooth roof (mall / factory)
+L tipi merdiven (sahanlıklı)	L-shaped stairs (with landing)
+U tipi merdiven (sahanlıklı)	U-shaped stairs (with landing)
+Sarmal (spiral) merdiven	Spiral staircase
+Yürüyen merdiven	Escalator
+Rampa	Ramp

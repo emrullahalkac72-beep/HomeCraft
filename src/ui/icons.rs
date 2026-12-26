@@ -791,6 +791,9 @@ const SMALL: f32 = 16.0;
 
 /// Solunda simge olan küçük düğme (menü satırları ve ikinci şerit sırası).
 pub fn button(ui: &mut Ui, icon: Icon, text: &str, shortcut: &str, selected: bool) -> Response {
+    // Sıkı (yalnız simge) kipte yazı gösterilmez; açıklama araç ipucundadır.
+    let full = text;
+    let (text, shortcut) = if compact(ui) { ("", "") } else { (text, shortcut) };
     let id = Id::new(("ikonlu", text));
     let mut b = egui::Button::new((Atom::custom(id, vec2(SMALL, SMALL)), text.to_owned())).selected(selected);
     if !shortcut.is_empty() {
@@ -801,7 +804,21 @@ pub fn button(ui: &mut Ui, icon: Icon, text: &str, shortcut: &str, selected: boo
         let color = ui.style().interact_selectable(&out.response, selected).text_color();
         paint(ui, rect, icon, color);
     }
+    if text.is_empty() && !full.is_empty() {
+        // Erişilebilirlik adı (ekran okuyucu/test): yazı görünmese de düğmenin adı vardır.
+        let enabled = out.response.enabled();
+        out.response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, full));
+    }
     out.response
+}
+
+/// Sağ panel gibi yalnız simgeli alanlarda `true`.
+pub fn compact(ui: &Ui) -> bool {
+    ui.ctx().data(|d| d.get_temp::<bool>(Id::new("compact_icons"))).unwrap_or(false)
+}
+
+pub fn set_compact(ctx: &egui::Context, on: bool) {
+    ctx.data_mut(|d| d.insert_temp(Id::new("compact_icons"), on));
 }
 
 /// Simgeli alt menü.

@@ -148,14 +148,14 @@ pub fn house_solids(project: &mut Project, opt: &ImportOptions) -> Vec<Solid> {
         // Mobilya, merdiven, kolon, kiriş.
         let has_above = |p: Pt| floors.get(fi + 1).is_some_and(|up| up.room_views().iter().any(|v| crate::geometry::point_in_polygon(p, &v.face.axis)));
         for f in &floor.furniture {
-            let structural = matches!(f.kind, FurnitureKind::Stairs | FurnitureKind::Column | FurnitureKind::Beam);
+            let structural = f.kind.is_stairs() || matches!(f.kind, FurnitureKind::Column | FurnitureKind::Beam);
             if !opt.furniture && !structural {
                 continue;
             }
             let mut f = f.clone();
             let mut lift = f.z;
             match f.kind {
-                FurnitureKind::Stairs => {
+                k if k.is_stairs() => {
                     if floors.len() > 1 && (fi + 1 >= floors.len() || !has_above(f.pos)) {
                         continue;
                     }
@@ -167,9 +167,9 @@ pub fn house_solids(project: &mut Project, opt: &ImportOptions) -> Vec<Solid> {
             }
             let mut polys = Vec::new();
             let mut color = [190, 190, 185];
-            for (r, z0, z1, c) in f.boxes() {
+            for (poly, z0, z1, c) in f.prisms() {
                 color = c;
-                let base = [pt(r[0], r[1]), pt(r[2], r[1]), pt(r[2], r[3]), pt(r[0], r[3])].map(|p| f.world(p));
+                let base: Vec<Pt> = poly.iter().map(|p| f.world(*p)).collect();
                 for mut p in mesh::extrude(&base, (z1 - z0).max(1.0), 0.0, 1, c) {
                     for q in &mut p.pts {
                         q[2] += z0;
@@ -206,6 +206,19 @@ fn roof_solids(project: &mut Project, kind: RoofKind, pitch: f64, r: Bounds, z: 
         return out;
     }
     let z = z + thickness;
+    if let Some(faces) = crate::roofs::extra_roof(kind, pitch, x0, y0, x1, y1) {
+        for (tone, name, color) in [
+            (crate::roofs::Tone::Roof, "Çatı", ROOF),
+            (crate::roofs::Tone::Wall, "Çatı alın duvarı", [224, 208, 184]),
+            (crate::roofs::Tone::Glass, "Çatı camı", [150, 200, 222]),
+        ] {
+            let polys: Vec<Poly> = faces.iter().filter(|(_, t)| *t == tone).map(|(pts, _)| Poly { pts: pts.iter().map(|p| [p[0], p[1], z + p[2]]).collect(), color }).collect();
+            if let Some(s) = mesh_solid(project, name.into(), polys, color, [0.0; 3]) {
+                out.push(s);
+            }
+        }
+        return out;
+    }
     let along_x = x1 - x0 >= y1 - y0;
     let half = if along_x { (y1 - y0) / 2.0 } else { (x1 - x0) / 2.0 };
     let rise = half * pitch.clamp(5.0, 60.0).to_radians().tan();

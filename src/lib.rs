@@ -22,6 +22,7 @@ pub mod planner;
 pub mod platform;
 pub mod project;
 pub mod renderer_3d;
+pub mod roofs;
 pub mod solid;
 pub mod ui;
 pub mod walls;

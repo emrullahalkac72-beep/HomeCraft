@@ -181,7 +181,7 @@ fn analyze_floor(floor: &Floor, index: usize, floor_count: usize, out: &mut Vec<
     let solid: Vec<_> = floor.furniture.iter().filter(|f| f.kind.solid() && !f.kind.outdoor() && f.kind != FurnitureKind::Column).collect();
     for (i, f) in solid.iter().enumerate() {
         let c = f.corners();
-        if doors.iter().any(|z| convex_overlap(&c, z, 40.0)) && f.kind != FurnitureKind::Stairs {
+        if doors.iter().any(|z| convex_overlap(&c, z, 40.0)) && !f.kind.is_stairs() {
             push(Severity::Warning, format!("{} kapı açılma alanında.", f.kind.label()), Some(f.pos));
         }
         if walls.iter().any(|w| convex_overlap(&c, w, 40.0)) {
@@ -193,7 +193,7 @@ fn analyze_floor(floor: &Floor, index: usize, floor_count: usize, out: &mut Vec<
             }
         }
     }
-    if floor_count > 1 && !floor.furniture.iter().any(|f| f.kind == FurnitureKind::Stairs) && index + 1 < floor_count {
+    if floor_count > 1 && !floor.furniture.iter().any(|f| f.kind.is_stairs()) && index + 1 < floor_count {
         push(Severity::Warning, format!("{}: merdiven nesnesi yerleştirilmemiş.", floor_name(index)), None);
     }
 }

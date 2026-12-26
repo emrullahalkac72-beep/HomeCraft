@@ -1163,3 +1163,37 @@ fn tesisat_elemani_planda_duvara_oturur_3b_ve_modellemede_gorunur() {
     assert!(s.pos[2] >= 1400.0 - 1e-6, "montaj yüksekliği: {:?}", s.pos);
     assert!(s.name.contains("Kombi"));
 }
+
+#[test]
+fn yeni_cati_ve_merdiven_turleri_3b_sahne_ve_modele_uretilir() {
+    use ev_plani_rust::furniture::{Furniture, FurnitureKind};
+    use ev_plani_rust::geometry::pt;
+    use ev_plani_rust::project::RoofKind;
+    use ev_plani_rust::renderer_3d::{build_scene, SceneOptions};
+    use ev_plani_rust::solid::house::{house_solids, ImportOptions};
+    let mut h = harness();
+    h.get_by_label("✦  Plan oluştur").click();
+    h.run_steps(4);
+    let mut project = h.state().project.clone();
+    let base_scene = build_scene(&project, &SceneOptions { roof: true, ..SceneOptions::default() });
+    let base_solids = house_solids(&mut project.clone(), &ImportOptions::default()).len();
+    for kind in RoofKind::ALL {
+        project.roof = kind;
+        let scene = build_scene(&project, &SceneOptions { roof: true, ..SceneOptions::default() });
+        assert!(scene.radius > 0.0, "{kind:?}");
+        let solids = house_solids(&mut project.clone(), &ImportOptions { roof: true, ..ImportOptions::default() });
+        assert!(!solids.is_empty(), "{kind:?}");
+        if !matches!(kind, RoofKind::Flat | RoofKind::Gable | RoofKind::Hip) {
+            assert!(solids.iter().any(|s| s.name.ends_with("· Çatı")), "{kind:?}");
+        }
+    }
+    // Her yeni merdiven türü birinci kata konup 3B'de katlanır (sahne ve model üretimi çökmemeli).
+    let _ = (base_scene, base_solids);
+    for k in [FurnitureKind::StairsL, FurnitureKind::StairsU, FurnitureKind::StairsSpiral, FurnitureKind::Escalator, FurnitureKind::Ramp] {
+        let mut p = project.clone();
+        let c = p.floors[0].room_views().first().map(|v| v.face.axis.iter().fold(pt(0.0, 0.0), |a, q| pt(a.x + q.x / v.face.axis.len() as f64, a.y + q.y / v.face.axis.len() as f64))).unwrap_or(pt(0.0, 0.0));
+        p.floors[0].furniture.push(Furniture::new(9000, k, c, 0.0));
+        let _ = build_scene(&p, &SceneOptions::default());
+        let _ = house_solids(&mut p, &ImportOptions::default());
+    }
+}

@@ -344,10 +344,10 @@ pub fn render(scene: &Scene, cam: &Camera, width: usize, height: usize, set: &Se
     }
 
     // Aydınlatma.
-    let dark = scene.dark_sky;
+    let dark = false; // Gerçekçi önizleme her zaman gündüz ışığıyla çizilir (arayüz teması etkilemez).
     let sun_col: Rgb = if dark { [0.0, 0.0, 0.0] } else { let k = (set.sun_el.to_radians().sin().max(0.05)).powf(0.4) * 3.4; [1.0 * k, 0.93 * k, 0.82 * k] };
-    let amb_k = if dark { 0.12 } else { 0.55 };
-    let gamma_exposure = set.exposure * 0.46;
+    let amb_k = if dark { 0.12 } else { 1.15 };
+    let gamma_exposure = set.exposure * 0.72;
     let mut hdr = vec![[0.0f32; 3]; width * height];
     let top = cache.top.as_ref();
     let sun_map = cache.sun.as_ref();
@@ -398,7 +398,7 @@ pub fn render(scene: &Scene, cam: &Camera, width: usize, height: usize, set: &Se
                 None => 1.0,
             };
             let sky_vis = match top {
-                Some(m) => 0.3 + 0.7 * m.lit(p.add(n.mul(10.0)), 180.0),
+                Some(m) => 0.6 + 0.4 * m.lit(p.add(n.mul(10.0)), 180.0),
                 None => 1.0,
             };
             // Ekran uzayı ortam tıkanması.
@@ -429,11 +429,11 @@ pub fn render(scene: &Scene, cam: &Camera, width: usize, height: usize, set: &Se
                         occ += 1.0;
                     }
                 }
-                ao = 1.0 - 0.85 * (occ / 8.0) as f32;
+                ao = 1.0 - 0.6 * (occ / 8.0) as f32;
             }
             // Işık.
             let ndl = n.dot(sun).max(0.0) as f32;
-            let hemi = mix([0.28, 0.25, 0.21], [0.42, 0.55, 0.85], (n.z as f32) * 0.5 + 0.5);
+            let hemi = mix([0.40, 0.37, 0.33], [0.50, 0.60, 0.85], (n.z as f32) * 0.5 + 0.5);
             let amb = [hemi[0] * amb_k * sky_vis * ao, hemi[1] * amb_k * sky_vis * ao, hemi[2] * amb_k * sky_vis * ao];
             let direct = ndl * sun_vis * (0.35 + 0.65 * ao);
             let mut col = [0.0f32; 3];

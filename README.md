@@ -1,4 +1,4 @@
-# HomeCraft 1.28.0
+# HomeCraft 1.33.2
 [HomeCraft_Kullanma_Kilavuzu.pdf](https://github.com/user-attachments/files/36744469/HomeCraft_Kullanma_Kilavuzu.pdf)
 
 <img width="1408" height="704" alt="banner" src="https://github.com/user-attachments/assets/1b3e1b91-53a2-4fbd-915d-08f2e1590e4b" />
@@ -7,7 +7,7 @@
 <img width="1919" height="1079" alt="HomeCraft 3D" src="https://github.com/user-attachments/assets/9ba8f70c-db82-4df9-9c24-311b23a496e6" />
 <img width="1919" height="1079" alt="HomeCraft 2D" src="https://github.com/user-attachments/assets/caa00478-086a-4552-941a-b216795539a4" />
 
-[![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.28.0-f59a23)](CHANGELOG.md)
+[![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.33.2-f59a23)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2e8fb0)](#çalıştırma)
 [![Dil](https://img.shields.io/badge/dil-Rust-ea6b1f?logo=rust&logoColor=white)](Cargo.toml)
 [![Derle ve test et](https://github.com/emrullahalkac72-beep/HomeCraft/actions/workflows/derle.yml/badge.svg)](https://github.com/emrullahalkac72-beep/HomeCraft/actions/workflows/derle.yml)
@@ -19,7 +19,7 @@ Rust ile yazılmış, Türkçe arayüzlü akıllı ev planı ve CAD masaüstü u
 ## İndirme
 
 - **Hazır Windows sürümü (64 bit):** [son sürümü indirin](https://github.com/emrullahalkac72-beep/HomeCraft/releases/latest)
-  (`HomeCraft 1.28.0.exe`, kurulum gerekmez).
+  (`HomeCraft 1.33.2.exe`, kurulum gerekmez).
 - **Kaynaktan:** aşağıdaki [Çalıştırma](#çalıştırma) bölümünü izleyin.
 
 ## Ekran görüntüleri

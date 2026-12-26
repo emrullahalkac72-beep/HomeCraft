@@ -6,6 +6,9 @@ pub mod edit;
 pub mod house;
 pub mod mesh;
 pub mod modify;
+pub mod multires;
+pub mod slide;
+pub mod tools;
 
 pub use csg::{Op, Poly, P3};
 pub use edit::MeshData;
